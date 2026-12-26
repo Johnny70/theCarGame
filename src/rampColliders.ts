@@ -1,16 +1,30 @@
 import RAPIER from '@dimforge/rapier3d-compat'
-import { type Layout, ROAD_WIDTH } from './trackBuilder.ts'
+import { RAMP_HEIGHT, type Layout, ROAD_WIDTH } from './trackBuilder.ts'
+import { ROAD_SCALE } from './config.ts'
 
-/** Körbara ytor för ramperna, en triangelremsa längs mittlinjen. */
-export function createRampColliders(world: RAPIER.World, { path }: Layout): void {
+const SURFACE_Y = -0.07 // asfaltens höjd vid marken
+
+/**
+ * Varje ramp är en enda solid kil. Flera små ytor i rad ger skarvar
+ * som bilen kan fastna i när den kommer i hög fart.
+ */
+export function createRampColliders(world: RAPIER.World, { pieces }: Layout): void {
   const half = ROAD_WIDTH / 2 + 1
-  for (let i = 1; i < path.length; i++) {
-    const a = path[i - 1]
-    const b = path[i]
-    // Hoppkanten (brant ned på nästan ingen sträcka) får ingen yta.
-    if (Math.max(a.y, b.y) <= 0 || b.distance - a.distance < 0.1) continue
-    const corner = (p: typeof a, side: number): number[] => [p.x + p.dz * half * side, p.y - 0.07, p.z - p.dx * half * side]
-    const vertices = new Float32Array([...corner(a, 1), ...corner(a, -1), ...corner(b, 1), ...corner(b, -1)])
-    world.createCollider(RAPIER.ColliderDesc.trimesh(vertices, new Uint32Array([0, 2, 1, 1, 2, 3])))
+  for (const piece of pieces) {
+    if (piece.model !== 'roadRamp') continue
+    // Bitens vridning är färdriktningen plus ett halvt varv.
+    const heading = piece.turn - Math.PI
+    const dx = Math.sin(heading)
+    const dz = Math.cos(heading)
+    const corners = [
+      { along: -ROAD_SCALE / 2, y: SURFACE_Y },
+      { along: ROAD_SCALE / 2, y: SURFACE_Y + RAMP_HEIGHT },
+      { along: ROAD_SCALE / 2, y: SURFACE_Y },
+    ].flatMap(({ along, y }) =>
+      [half, -half].flatMap((side) => [piece.x + dx * along + dz * side, y, piece.z + dz * along - dx * side]),
+    )
+    const wedge = RAPIER.ColliderDesc.convexHull(new Float32Array(corners))
+    if (!wedge) throw new Error('Kunde inte bygga rampens kollision')
+    world.createCollider(wedge)
   }
 }

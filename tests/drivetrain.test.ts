@@ -8,7 +8,7 @@ test('motorn går på tomgångsvarv när bilen står stilla', () => {
 })
 
 test('varvtalet faller vid uppväxling', () => {
-  const shift = ENGINE.topSpeed / ENGINE.gears
+  const shift = ENGINE.gearTops[0]
   assert.ok(engineRpm(shift - 0.1) > engineRpm(shift + 0.1))
   assert.equal(gearFor(shift + 0.1), 2)
 })
@@ -16,7 +16,7 @@ test('varvtalet faller vid uppväxling', () => {
 test('varvtal och växel håller sig inom gränserna', () => {
   for (const speed of [-ENGINE.topSpeed, -5, ENGINE.topSpeed, ENGINE.topSpeed * 2]) {
     assert.ok(engineRpm(speed) >= 0 && engineRpm(speed) <= 1)
-    assert.ok(gearFor(speed) >= 1 && gearFor(speed) <= ENGINE.gears)
+    assert.ok(gearFor(speed) >= 1 && gearFor(speed) <= ENGINE.gearTops.length)
   }
 })
 
@@ -32,4 +32,26 @@ test('start/stopp: av från början, på vid gas, av igen efter väntan', () => 
   assert.equal(drivetrain(-5, false, 0.1).gear, 'R')
   assert.equal(drivetrain(0, false, 0.1).running, true)
   assert.deepEqual(drivetrain(0, false, ENGINE.stopDelay), { running: false, rpm: 0, gear: 'N' })
+})
+
+test('motorn svarar på gasen även vid samma fart', () => {
+  const drivetrain = createDrivetrain()
+  const settle = (pedal: boolean) => {
+    let rpm = 0
+    for (let i = 0; i < 120; i++) rpm = drivetrain(15, pedal, 1 / 60).rpm
+    return rpm
+  }
+  const on = settle(true)
+  const off = settle(false)
+  assert.ok(on - off > 0.1)
+  const first = drivetrain(15, true, 0.1).rpm
+  assert.ok(first - off > (on - off) / 2, 'varvtalet ska stiga direkt')
+})
+
+test('nedväxling ger en gasstöt', () => {
+  const drivetrain = createDrivetrain()
+  const shift = ENGINE.gearTops[2]
+  for (let i = 0; i < 120; i++) drivetrain(shift + 0.1, false, 1 / 60)
+  const before = drivetrain(shift + 0.1, false, 1 / 60).rpm
+  assert.ok(drivetrain(shift - 0.1, false, 1 / 60).rpm > before + ENGINE.blip / 2)
 })

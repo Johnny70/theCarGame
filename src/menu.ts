@@ -8,6 +8,7 @@ export interface MenuActions {
   toggleSound(): void
   toggleMusic(): void
   nextEngine(): void
+  nextCar(): void
   selectTrack(id: string): void
 }
 
@@ -37,6 +38,7 @@ export function createMenu(track: TrackDef, actions: MenuActions): Menu {
   onClick('menu-sound', actions.toggleSound)
   onClick('menu-music', actions.toggleMusic)
   onClick('menu-engine', actions.nextEngine)
+  onClick('menu-car', actions.nextCar)
 
   element('menu-tracks').replaceChildren(
     ...TRACKS.map((other) => {

@@ -1,5 +1,6 @@
-import { CAR, SOUND } from './config.ts'
+import { CAR, ENGINE_FX, SOUND } from './config.ts'
 import type { EngineState } from './drivetrain.ts'
+import { createEngineFx } from './engineFx.ts'
 import { createEngineVoices } from './engines.ts'
 import { loadLoop } from './loadLoop.ts'
 import { skidAmount } from './soundModel.ts'
@@ -25,7 +26,11 @@ const SMOOTHING = 0.05 // sekunder; döljer hack mellan bildrutorna
 
 function createGraph(context: AudioContext) {
   const master = context.createGain()
-  master.connect(context.destination)
+  // Begränsaren hindrar att motor, musik och smällar överstyr tillsammans.
+  const limiter = context.createDynamicsCompressor()
+  limiter.threshold.value = -8
+  limiter.ratio.value = 12
+  master.connect(limiter).connect(context.destination)
 
   function createChannel(): GainNode {
     const gain = context.createGain()
@@ -59,11 +64,12 @@ function createGraph(context: AudioContext) {
     wind,
     voices: createEngineVoices(context),
   }
-  for (const voice of graph.voices) voice.output.connect(engine)
+  const fx = createEngineFx(context, engine, buffer)
+  for (const voice of graph.voices) voice.output.connect(fx.input)
 
   loadLoop(context, 'skid.ogg', skid).catch((error) => console.error('Kunde inte ladda däckljudet', error))
 
-  return graph
+  return { ...graph, fx }
 }
 
 /**
@@ -78,6 +84,8 @@ export function createSound(
   let context: AudioContext | undefined
   let graph: ReturnType<typeof createGraph> | undefined
   let muted = false
+  let hadThrottle = false
+  let lastGear = 0
 
   const start = (): void => {
     if (!context) {
@@ -106,10 +114,18 @@ export function createSound(
 
     graph.voices.forEach((voice, i) => {
       set(voice.output.gain, i === selected ? 1 : 0)
-      voice.update(engine.rpm, throttle, now)
+      voice.update(engine, throttle, now)
     })
-    const engineVolume = throttle ? SOUND.engineThrottleVolume : SOUND.engineIdleVolume
+    const engineVolume = throttle ? SOUND.engineVolume : SOUND.engineCoastVolume
     set(graph.engine.gain, engine.running ? engineVolume : 0)
+
+    const gear = Number(engine.gear) || 0
+    if (engine.running && engine.rpm >= ENGINE_FX.popMinRpm) {
+      if (hadThrottle && !throttle) graph.fx.pops(3 + Math.round(engine.rpm * 4))
+      else if (throttle && gear > lastGear && lastGear > 0) graph.fx.pops(1)
+    }
+    hadThrottle = throttle
+    lastGear = gear
     set(graph.skid.gain, skidAmount(slip) * SOUND.skidVolume)
     set(graph.wind.gain, Math.min(Math.abs(speed) / CAR.topSpeed, 1) ** 2 * SOUND.windVolume)
   }

@@ -1,6 +1,7 @@
 import { formatDelta, formatTime } from './formatTime.ts'
 import { medalFor, medalList } from './medals.ts'
 import type { RaceEvent, RaceState } from './race.ts'
+import type { StartResult } from './startBoost.ts'
 import type { TrackDef } from './tracks.ts'
 
 const MESSAGE_SECONDS = 2
@@ -9,6 +10,7 @@ const FASTER = '#30d158'
 const SLOWER = '#ff6b61'
 
 export interface RaceHud {
+  showStart(result: StartResult): void
   show(event: RaceEvent, state: Readonly<RaceState>): void
   update(state: Readonly<RaceState>, dt: number): void
 }
@@ -43,6 +45,12 @@ export function createRaceHud(track: TrackDef): RaceHud {
   }
 
   return {
+    showStart(result) {
+      if (result.jumped) return flash('Tjuvstart! Ingen boost', SLOWER)
+      const percent = Math.round(result.boost * 100)
+      const text = `Reaktion ${result.reaction.toFixed(2)} s · boost ${percent} %`
+      flash(text, percent > 0 ? FASTER : '#fff')
+    },
     show(event, state) {
       if (event === 'go') flash('KÖR!', FASTER, GO_SECONDS)
       else if (event === 'missed') flash('Missad kontroll, kör om varvet', SLOWER)

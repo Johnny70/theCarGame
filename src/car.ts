@@ -25,6 +25,8 @@ export interface Car {
   vehicle: RAPIER.DynamicRayCastVehicleController
   update(input: CarInput, dt: number): void
   reset(): void
+  /** Skjuter på bilen framåt med extra acceleration, bara när hjulen har kontakt. */
+  push(acceleration: number, dt: number): void
   /** Fart i bilens färdriktning, m/s. Negativ vid backning. */
   forwardSpeed(): number
   /** Fart i sidled, m/s. Noll när inga hjul har markkontakt. */
@@ -159,6 +161,20 @@ export function createCar(
     }
   }
 
+  function push(acceleration: number, dt: number): void {
+    if (acceleration <= 0 || !isGrounded()) return
+    const q = body.rotation()
+    const impulse = CAR.mass * acceleration * dt
+    body.applyImpulse(
+      {
+        x: 2 * (q.x * q.z + q.w * q.y) * impulse,
+        y: 2 * (q.y * q.z - q.w * q.x) * impulse,
+        z: (1 - 2 * (q.x * q.x + q.y * q.y)) * impulse,
+      },
+      true,
+    )
+  }
+
   function reset(): void {
     steering = 0
     body.setTranslation(start, true)
@@ -167,5 +183,5 @@ export function createCar(
     body.setAngvel({ x: 0, y: 0, z: 0 }, true)
   }
 
-  return { body, vehicle, update, reset, forwardSpeed, slipSpeed }
+  return { body, vehicle, update, reset, push, forwardSpeed, slipSpeed }
 }

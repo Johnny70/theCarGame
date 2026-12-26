@@ -287,5 +287,150 @@
     ],
     "outcome": "klart",
     "note": "npm test 33/33 och bygge gick igenom; simulering visar att smällen utlöses vid 30 och 50 m/s i mål. Effekten renderad separat i headless Chrome, inte sedd i ett riktigt lopp. Incheckad på användarens begäran."
+  },
+  {
+    "ts": "2026-12-26T20:39:04+01:00",
+    "task": "360-himlar från Poly Haven (CC0), en per bana, med dimma, speglingar och solfärg efter himlen",
+    "files": [
+      "public/textures/",
+      "src/sky.ts",
+      "src/tracks.ts",
+      "src/main.ts"
+    ],
+    "outcome": "klart",
+    "note": "npm test 33/33 och bygge gick igenom, alla tre banor kontrollerade i headless Chrome. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-26T20:42:58+01:00",
+    "task": "Bugg: bilen tvärstannade vid foten av hoppen",
+    "files": [
+      "src/rampColliders.ts",
+      "tests/ramps.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "Orsak: rampens kollision var många små triangelytor. Ersatt med en solid kil per ramp. Regressionstest fallerar med gamla koden och går igenom med nya. Inte provkörd av användaren. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-26T20:46:21+01:00",
+    "task": "Tomgång och varvning vid start, startboost efter reaktionstid, tjuvstart",
+    "files": [
+      "src/startBoost.ts",
+      "src/drivetrain.ts",
+      "src/car.ts",
+      "src/raceHud.ts",
+      "src/main.ts",
+      "src/config.ts",
+      "tests/startBoost.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "npm test och bygge gick igenom, boostens effekt mätt i simulering, meddelandena provade i headless Chrome. Körkänslan inte bedömd. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-26T20:49:01+01:00",
+    "task": "Tomgången lät som en ton: lägre tonhöjd och ojämnt puttrande på V10 och V8",
+    "files": [
+      "src/engines.ts",
+      "src/soundModel.ts",
+      "src/config.ts",
+      "tests/soundModel.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "npm test och bygge körda, pulseringen mätt i offline-rendering. Inte avlyssnad. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-26T20:51:42+01:00",
+    "task": "Bugg: kort fördröjning vid explosionen",
+    "files": [
+      "src/explosion.ts",
+      "src/main.ts"
+    ],
+    "outcome": "klart",
+    "note": "Orsak: ljuset tillkom vid smällen så att shaderprogram byggdes om (4 st, nu 0). npm test 40/40, bygge och start i headless Chrome utan fel. Inte provkörd av användaren. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-26T23:25:23+01:00",
+    "task": "Nytt motorljud: simulerade V10- och V8-slingor (Engine Simulator) med och utan gas ersätter syntljuden och den inspelade slingan. Byggrecept i tools/engine-audio.",
+    "files": [
+      "src/engines.ts",
+      "src/config.ts",
+      "src/soundModel.ts",
+      "src/sound.ts",
+      "tests/soundModel.test.ts",
+      "public/audio/engine/",
+      "public/audio/License.txt",
+      "public/audio/engine-loop.wav (borttagen)",
+      "tools/engine-audio/"
+    ],
+    "outcome": "klart",
+    "note": "npm test 42/42 och bygge gick igenom. Receptet kört från början med lokalt uppackade byggpaket (inte med apt-installerade). I headless Chrome laddades 34 ljudfiler utan fel och motorn gav ljud. Användaren har godkänt ljudet på provsidan, inte i spelet. Nivån höjd efter mätningen och inte avlyssnad. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-26T23:33:16+01:00",
+    "task": "Förslag på ny bil modellerad i kod (supersportbil med samma hjulplacering). Inte inkopplad i spelet.",
+    "files": [
+      "src/sportsCar.ts",
+      "src/carPaint.ts"
+    ],
+    "outcome": "klart",
+    "note": "npm test och bygge körda. Renderad bredvid gamla bilen i headless Chrome. Inväntar användarens omdöme. Reklamdekalerna inte anpassade. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-26T23:39:14+01:00",
+    "task": "Den nya bilen inbytt i spelet, även som spökbil. Reklamdekalerna formas efter vingen och sidorna. Kenneys bilmodeller borttagna.",
+    "files": [
+      "src/sportsCar.ts",
+      "src/carView.ts",
+      "src/ghostView.ts",
+      "src/sponsor.ts",
+      "public/models/raceCarRed.glb (borttagen)",
+      "public/models/raceCarWhite.glb (borttagen)"
+    ],
+    "outcome": "klart",
+    "note": "npm test 42/42 och bygge gick igenom. Kontrollerad i headless Chrome med RTX 4070. Med mjukvarugrafik (SwiftShader) syntes gräs genom asfalten i körvyn, inte på hårdvara. Spökbilen inte sedd. Körning med nya bilen inte provad av användaren. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-26T23:45:02+01:00",
+    "task": "Motorljudet svarar på gaspedalen (ny låtsasväxellåda med ojämna växlar, gasstöt vid nedväxling), bas, mättnad, eko, avgasknallar och begränsare. Lägre framskärmar på bilen.",
+    "files": [
+      "src/drivetrain.ts",
+      "src/engineFx.ts",
+      "src/sound.ts",
+      "src/config.ts",
+      "src/main.ts",
+      "src/sportsCar.ts",
+      "tests/drivetrain.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "npm test 44/44 och bygge körda. Nivåer mätta och skärmarna fotograferade i headless Chrome. Ljudet inte avlyssnat. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-26T23:49:22+01:00",
+    "task": "Sexhjuling (hyllning till Ronnie Petersons bil) som förvald bil, bilval i menyn och gemensamma byggdelar för fler bilar. Egna sponsorer, inga riktiga varumärken.",
+    "files": [
+      "src/cars/",
+      "src/sportsCar.ts (flyttad)",
+      "src/sponsor.ts",
+      "src/carPaint.ts",
+      "src/carView.ts",
+      "src/ghostView.ts",
+      "src/sky.ts",
+      "src/main.ts",
+      "src/menu.ts",
+      "index.html",
+      "tests/cars.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "npm test och bygge gick igenom. Bilen och bytet i menyn kontrollerade med skärmbilder i headless Chrome. Spökbilen inte sedd. Körning inte provad av användaren. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T00:32:59+01:00",
+    "task": "Ordspråk i tre rader på sexhjulingens nos i stället för sponsornamnet, på användarens begäran. Dekaler klarar flera rader och djup på sluttande ytor; lufthålen i nosen borttagna.",
+    "files": [
+      "src/cars/index.ts",
+      "src/cars/sixWheeler.ts",
+      "src/sponsor.ts"
+    ],
+    "outcome": "klart",
+    "note": "npm test 47/47 och bygge gick igenom. Alla tre raderna kontrollerade med skärmbild i headless Chrome. Inte incheckad."
   }
 ]

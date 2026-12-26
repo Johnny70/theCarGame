@@ -5,6 +5,8 @@ import { EXPLOSION, GRAVITY } from './config.ts'
 const COLORS = [0xffd60a, 0xff9f0a, 0xff453a, 0x3a3a3c]
 
 export interface Explosion {
+  /** Bygger shaderprogrammen i förväg, så att första smällen inte hackar. */
+  prepare(renderer: THREE.WebGLRenderer, camera: THREE.Camera): void
   trigger(position: { x: number; y: number; z: number }): void
   update(dt: number): void
   clear(): void
@@ -27,16 +29,24 @@ export function createExplosion(scene: THREE.Scene): Explosion {
     new THREE.IcosahedronGeometry(1, 1),
     new THREE.MeshBasicMaterial({ color: 0xff9f0a, transparent: true, depthWrite: false }),
   )
+  group.add(fire)
+  // Ljuset ligger alltid i scenen (släckt). Ändras antalet lampor måste alla material byggas om.
   const flash = new THREE.PointLight(0xffa040, 0, 60)
-  group.add(fire, flash)
+  scene.add(flash)
 
   let age = 0
 
   return {
+    prepare(renderer, camera) {
+      group.visible = true
+      renderer.compile(scene, camera)
+      group.visible = false
+    },
     trigger(position) {
       age = 0
       group.visible = true
       group.position.set(position.x, position.y, position.z)
+      flash.position.set(position.x, position.y + 1, position.z)
       for (const { mesh, velocity } of debris) {
         mesh.position.set(0, 0.5, 0)
         mesh.scale.setScalar(0.3 + Math.random() * 1.2)
@@ -49,6 +59,7 @@ export function createExplosion(scene: THREE.Scene): Explosion {
       age += dt
       if (age > EXPLOSION.seconds) {
         group.visible = false
+        flash.intensity = 0
         return
       }
       const t = age / EXPLOSION.seconds
@@ -69,6 +80,7 @@ export function createExplosion(scene: THREE.Scene): Explosion {
     },
     clear() {
       group.visible = false
+      flash.intensity = 0
     },
   }
 }

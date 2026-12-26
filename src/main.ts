@@ -4,10 +4,11 @@ import { createBarriers } from './barriers.ts'
 import { createBarrierView } from './barrierView.ts'
 import { type CarInput, createCar } from './car.ts'
 import { countdownPose, menuPose } from './cameraPose.ts'
+import { CARS, findCar } from './cars/index.ts'
 import { createCarView } from './carView.ts'
 import { createCheckpointView } from './checkpointView.ts'
 import { createChaseCamera } from './chaseCamera.ts'
-import { EXPLOSION, GRAVITY, PHYSICS_STEP, RACE } from './config.ts'
+import { ENGINE, EXPLOSION, GRAVITY, PHYSICS_STEP, RACE } from './config.ts'
 import { createDrivetrain } from './drivetrain.ts'
 import { createExplosion } from './explosion.ts'
 import { createGhostView } from './ghostView.ts'
@@ -18,7 +19,9 @@ import { createRace } from './race.ts'
 import { createRaceHud } from './raceHud.ts'
 import { loadRun, saveRun } from './records.ts'
 import { createScenery } from './scenery.ts'
+import { applySky, SKIES } from './sky.ts'
 import { createSound } from './sound.ts'
+import { createStartBoost } from './startBoost.ts'
 import { createTachometer } from './tachometer.ts'
 import { buildTrack } from './trackBuilder.ts'
 import { findTrack } from './tracks.ts'
@@ -46,16 +49,26 @@ scene.add(sun, sun.target, new THREE.HemisphereLight(0xffffff, 0x557755, 1.5))
 
 const layout = buildTrack(findTrack(new URLSearchParams(location.search).get('bana')))
 const barriers = createBarriers(world, layout.walls)
+const sky = SKIES[layout.def.sky]
+sun.color.set(sky.sunColor)
 const car = createCar(world, layout.start, (collider) => !barriers.isBarrier(collider))
+const CAR_KEY = 'theCarGame.car'
+let carModel = findCar(localStorage.getItem(CAR_KEY))
 const [view, ghostView] = await Promise.all([
-  createCarView(scene, car, renderer),
-  createGhostView(scene),
+  createCarView(scene, car, renderer, carModel),
+  createGhostView(scene, carModel),
   createScenery(scene, world, layout),
   createBarrierView(scene, layout.walls),
   createCheckpointView(scene, layout.checkpoints),
 ])
+applySky(scene, sky, view.group)
 const chase = createChaseCamera()
 
+const carButton = document.querySelector('#menu-car')!
+const showCar = (): void => {
+  carButton.textContent = `Bil: ${carModel.name}`
+}
+showCar()
 const soundButton = document.querySelector('#menu-sound')!
 const engineButton = document.querySelector('#menu-engine')!
 const musicButton = document.querySelector('#menu-music')!
@@ -77,14 +90,17 @@ const raceHud = createRaceHud(layout.def)
 // Bilen står stilla under nedräkningen och rullar ut efter mål.
 const HELD: CarInput = { throttle: false, brake: false, left: false, right: false, handbrake: true }
 const drivetrain = createDrivetrain()
+const startBoost = createStartBoost()
 const explosion = createExplosion(scene)
 let exploded = false // en gång per försök
+explosion.prepare(renderer, chase.camera)
 const tachometer = createTachometer(document.querySelector<HTMLCanvasElement>('#tachometer')!)
 
 let snapCamera = true
 function placeAtStart(countdownSeconds?: number): void {
   car.reset()
   race.restart(countdownSeconds)
+  startBoost.reset()
   explosion.clear()
   exploded = false
   view.snap()
@@ -107,6 +123,13 @@ const menu = createMenu(layout.def, {
   toggleSound: sound.toggleMute,
   toggleMusic: music.toggle,
   nextEngine: sound.nextEngine,
+  nextCar: () => {
+    carModel = CARS[(CARS.indexOf(carModel) + 1) % CARS.length]
+    localStorage.setItem(CAR_KEY, carModel.id)
+    view.setModel(carModel)
+    ghostView.setModel(carModel)
+    showCar()
+  },
   // Sidan laddas om med den valda banan; då byggs allt från början.
   selectTrack: (id) => location.assign(`?bana=${encodeURIComponent(id)}`),
 })
@@ -151,7 +174,13 @@ renderer.setAnimationLoop((time) => {
   music.setInMenu(paused)
   const input = readInput()
   while (accumulator >= PHYSICS_STEP) {
-    car.update(race.state().phase === 'racing' ? input : HELD, PHYSICS_STEP)
+    const racing = race.state().phase === 'racing'
+    car.update(racing ? input : HELD, PHYSICS_STEP)
+    if (race.state().phase !== 'finished') {
+      const { result, acceleration } = startBoost.step(racing, input.throttle, PHYSICS_STEP)
+      car.push(acceleration, PHYSICS_STEP)
+      if (result) raceHud.showStart(result)
+    }
     const from = car.body.translation()
     const velocity = car.body.linvel()
     world.step()
@@ -191,7 +220,10 @@ renderer.setAnimationLoop((time) => {
   sun.position.copy(view.group.position).add(sunOffset)
   sun.target.position.copy(view.group.position)
   const speed = car.forwardSpeed()
-  const engine = drivetrain(speed, state.phase === 'countdown' || input.throttle || input.brake, dt)
+  const atStart = state.phase === 'countdown' || (state.phase === 'racing' && startBoost.waiting())
+  // Bromsen är gaspedal bara när den backar, så att inbromsning inte varvar motorn.
+  const pedal = input.throttle || (input.brake && speed < ENGINE.stillSpeed)
+  const engine = drivetrain(speed, pedal, dt, atStart)
   if (paused) Object.assign(engine, { running: false, rpm: 0 })
   raceHud.update(state, dt)
   tachometer.update(engine, speed, dt)

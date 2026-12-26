@@ -1,42 +1,45 @@
 // Reklam på bilen. Lägg en egen bild i public/textures/sponsor.png (helst 4:1, t.ex. 1024×256).
 import * as THREE from 'three'
+import { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js'
 
 const WIDTH = 512
 const HEIGHT = 128
-// Påhittade sponsorer.
-const WING_SPONSOR = 'TURBOÄLGEN'
-const SIDE_SPONSOR = 'SLADD & CO'
-const LIFT = 0.002 // så att dekalen inte flimrar mot lacken
+/** En dekal i bilens koordinater. Den formas efter ytan den hamnar på. */
+export interface Decal {
+  target: string // namnet på delen av bilen
+  position: [number, number, number]
+  rotation: [number, number, number]
+  size: [number, number] // bredd och höjd
+  depth?: number // hur långt dekalen når in mot ytan; större på sluttande ytor
+  text: string // radbrytning med \n
+  number?: boolean // startnummer: gult och utan egen bild
+  fixed?: boolean // texten byts inte ut mot en egen bild
+}
 
-type Vector = [number, number, number]
-
-/** Dekalernas lägen i bilmodellens koordinater. `right` är textens läsriktning. */
-const DECALS: { center: Vector; right: Vector; normal: Vector; width: number; text: string }[] = [
-  { center: [0, 0.3565, -0.636], right: [-1, 0, 0], normal: [0, 0.97, 0.243], width: 0.38, text: WING_SPONSOR }, // bakvingen
-  // Sidolådornas sneda ovankanter.
-  { center: [0.2525, 0.1505, -0.086], right: [0, 0, -1], normal: [1, 1, 0], width: 0.24, text: SIDE_SPONSOR },
-  { center: [-0.2525, 0.1505, -0.086], right: [0, 0, 1], normal: [-1, 1, 0], width: 0.24, text: SIDE_SPONSOR },
-]
-
-function createSign(text: string): THREE.CanvasTexture {
+function createSign({ text, number, fixed, size }: Decal): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
-  canvas.width = WIDTH
-  canvas.height = HEIGHT
+  canvas.width = number ? HEIGHT : WIDTH
+  canvas.height = number ? HEIGHT : Math.round((WIDTH * size[1]) / size[0])
   const context = canvas.getContext('2d')!
   const texture = new THREE.CanvasTexture(canvas)
   texture.colorSpace = THREE.SRGBColorSpace
   texture.anisotropy = 8
 
   const clear = (): void => {
+    if (number) return // bara siffran, lacken syns runt om
     context.fillStyle = '#fff'
-    context.fillRect(0, 0, WIDTH, HEIGHT)
+    context.fillRect(0, 0, canvas.width, canvas.height)
   }
   clear()
-  context.fillStyle = '#10141c'
-  context.font = `italic 800 72px system-ui, sans-serif`
+  context.fillStyle = number ? '#ffd21f' : '#10141c'
+  const lines = text.split('\n')
+  const lineHeight = canvas.height / lines.length
+  const fontSize = Math.round(Math.min(number ? 120 : 72, lineHeight * 0.8))
+  context.font = `italic 800 ${fontSize}px system-ui, sans-serif`
   context.textAlign = 'center'
   context.textBaseline = 'middle'
-  context.fillText(text, WIDTH / 2, HEIGHT / 2, WIDTH * 0.9)
+  lines.forEach((line, i) => context.fillText(line, canvas.width / 2, lineHeight * (i + 0.5), canvas.width * 0.92))
+  if (number || fixed) return texture
 
   // Finns en egen bild ersätter den texten, inpassad utan att dras ut.
   const image = new Image()
@@ -53,24 +56,36 @@ function createSign(text: string): THREE.CanvasTexture {
   return texture
 }
 
-export function addSponsorDecals(car: THREE.Object3D): void {
-  // Ett material per sponsor, delat mellan dekalerna.
+export function addSponsorDecals(car: THREE.Object3D, decals: Decal[]): void {
+  // Ett material per text, delat mellan dekalerna.
   const materials = new Map<string, THREE.Material>()
-  const materialFor = (text: string): THREE.Material => {
-    let material = materials.get(text)
+  const materialFor = (spec: Decal): THREE.Material => {
+    let material = materials.get(spec.text)
     if (!material) {
-      material = new THREE.MeshPhysicalMaterial({ map: createSign(text), roughness: 0.3, clearcoat: 1 })
-      materials.set(text, material)
+      material = new THREE.MeshPhysicalMaterial({
+        map: createSign(spec),
+        transparent: spec.number === true,
+        roughness: 0.3,
+        clearcoat: 1,
+        polygonOffset: true, // så att dekalen inte flimrar mot lacken
+        polygonOffsetFactor: -4,
+      })
+      materials.set(spec.text, material)
     }
     return material
   }
 
-  for (const { center, right, normal, width, text } of DECALS) {
-    const decal = new THREE.Mesh(new THREE.PlaneGeometry(width, width / (WIDTH / HEIGHT)), materialFor(text))
-    const x = new THREE.Vector3(...right)
-    const z = new THREE.Vector3(...normal).normalize()
-    decal.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, z.clone().cross(x), z))
-    decal.position.set(...center).addScaledVector(z, LIFT)
+  car.updateMatrixWorld(true)
+  for (const spec of decals) {
+    const surface = car.getObjectByName(spec.target)
+    if (!(surface instanceof THREE.Mesh)) throw new Error(`Ytan ${spec.target} saknas på bilen`)
+    const geometry = new DecalGeometry(
+      surface,
+      new THREE.Vector3(...spec.position),
+      new THREE.Euler(...spec.rotation),
+      new THREE.Vector3(...spec.size, spec.depth ?? 0.08),
+    )
+    const decal = new THREE.Mesh(geometry, materialFor(spec))
     decal.receiveShadow = true
     car.add(decal)
   }

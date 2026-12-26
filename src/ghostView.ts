@@ -1,27 +1,33 @@
 import * as THREE from 'three'
 import { CAR_SCALE } from './config.ts'
 import { type Run, sampleAt } from './ghost.ts'
-import { loadModel } from './models.ts'
+import type { CarModel } from './cars/index.ts'
 
 const OPACITY = 0.4
 
 export interface GhostView {
+  setModel(model: CarModel): void
   /** Visar spöket vid varvtiden, eller gömmer det om time är null. */
   render(ghost: Run | null, time: number | null): void
 }
 
-export async function createGhostView(scene: THREE.Scene): Promise<GhostView> {
-  const model = await loadModel('raceCarWhite')
-  model.scale.setScalar(CAR_SCALE)
-  model.traverse((o) => {
-    if (!(o instanceof THREE.Mesh)) return
-    o.castShadow = o.receiveShadow = false
-    const ghostly = (material: THREE.Material): THREE.Material =>
-      Object.assign(material.clone(), { transparent: true, opacity: OPACITY, depthWrite: false })
-    o.material = Array.isArray(o.material) ? o.material.map(ghostly) : ghostly(o.material)
-  })
+export function createGhostView(scene: THREE.Scene, initial: CarModel): GhostView {
   const group = new THREE.Group()
-  group.add(model)
+
+  function setModel(spec: CarModel): void {
+    const model = spec.build(0xffffff)
+    model.scale.setScalar(CAR_SCALE)
+    model.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return
+      o.castShadow = o.receiveShadow = false
+      const ghostly = (material: THREE.Material): THREE.Material =>
+        Object.assign(material.clone(), { transparent: true, opacity: OPACITY, depthWrite: false })
+      o.material = Array.isArray(o.material) ? o.material.map(ghostly) : ghostly(o.material)
+    })
+    group.clear()
+    group.add(model)
+  }
+  setModel(initial)
   group.visible = false
   scene.add(group)
 
@@ -29,6 +35,7 @@ export async function createGhostView(scene: THREE.Scene): Promise<GhostView> {
   const nextRotation = new THREE.Quaternion()
 
   return {
+    setModel,
     render(ghost, time) {
       const found = ghost && time !== null ? sampleAt(ghost, time) : null
       group.visible = found !== null

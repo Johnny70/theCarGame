@@ -1,4 +1,4 @@
 skid.ogg: Kenneys Starter Kit Racing, https://github.com/KenneyNL/Starter-Kit-Racing (CC0).
   Gjord av Landeplage, https://github.com/Landeplage
-engine-loop.wav: "racing car engine sound loops" av domasx2 (loop_5), CC0.
-  https://opengameart.org/content/racing-car-engine-sound-loops
+engine/: simulerade med Engine Simulator av AngeTheGreat (MIT), https://github.com/ange-yaghi/engine-sim
+  Renderingsverktyget bygger på tesla-pi (BSD 3-Clause), https://github.com/elwinchia/tesla-pi

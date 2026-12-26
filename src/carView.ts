@@ -1,36 +1,41 @@
 import * as THREE from 'three'
-import { type Car, WHEEL_NAMES } from './car.ts'
+import type { Car } from './car.ts'
 import { paintCar } from './carPaint.ts'
 import { CAR_SCALE } from './config.ts'
-import { loadModel } from './models.ts'
 import { addSponsorDecals } from './sponsor.ts'
+import type { CarModel } from './cars/index.ts'
+import { reflect } from './sky.ts'
 
 export interface CarView {
   group: THREE.Group
+  setModel(model: CarModel): void
   capture(): void
   snap(): void
   render(alpha: number): void
 }
 
-export async function createCarView(
+export function createCarView(
   scene: THREE.Scene,
   car: Car,
   renderer: THREE.WebGLRenderer,
-): Promise<CarView> {
-  const model = await loadModel('raceCarRed')
-  model.scale.setScalar(CAR_SCALE)
-  paintCar(model, renderer)
-  addSponsorDecals(model)
+  initial: CarModel,
+): CarView {
   const group = new THREE.Group()
-  group.add(model)
   scene.add(group)
+  let wheels: THREE.Object3D[] = []
 
-  const wheels = WHEEL_NAMES.map((name) => {
-    const wheel = model.getObjectByName(name)
-    if (!wheel) throw new Error(`Hjulet ${name} saknas i bilmodellen`)
-    wheel.rotation.order = 'YXZ' // styr först, snurra sedan
-    return wheel
-  })
+  function setModel(spec: CarModel): void {
+    const model = spec.build()
+    paintCar(model, renderer)
+    addSponsorDecals(model, spec.decals) // före skalningen, dekalerna räknas fram i modellens koordinater
+    model.scale.setScalar(CAR_SCALE)
+    reflect(model, scene.background)
+    wheels = model.children.filter((child) => child.userData.wheel !== undefined)
+    for (const wheel of wheels) wheel.rotation.order = 'YXZ' // styr först, snurra sedan
+    group.clear()
+    group.add(model)
+  }
+  setModel(initial)
 
   const position = new THREE.Vector3()
   const rotation = new THREE.Quaternion()
@@ -56,14 +61,15 @@ export async function createCarView(
   function render(alpha: number): void {
     group.position.lerpVectors(previousPosition, position, alpha)
     group.quaternion.slerpQuaternions(previousRotation, rotation, alpha)
-    wheels.forEach((wheel, i) => {
-      const mount = car.vehicle.wheelChassisConnectionPointCs(i)!
-      const length = car.vehicle.wheelSuspensionLength(i)!
-      wheel.position.y = (mount.y - length) / CAR_SCALE
-      wheel.rotation.y = car.vehicle.wheelSteering(i)!
-      wheel.rotation.x = car.vehicle.wheelRotation(i)!
-    })
+    for (const node of wheels) {
+      const { wheel, spin, drop } = node.userData as { wheel: number; spin: number; drop: number }
+      const mount = car.vehicle.wheelChassisConnectionPointCs(wheel)!
+      const length = car.vehicle.wheelSuspensionLength(wheel)!
+      node.position.y = (mount.y - length) / CAR_SCALE - drop
+      node.rotation.y = car.vehicle.wheelSteering(wheel)!
+      node.rotation.x = car.vehicle.wheelRotation(wheel)! * spin
+    }
   }
 
-  return { group, capture, snap, render }
+  return { group, setModel, capture, snap, render }
 }

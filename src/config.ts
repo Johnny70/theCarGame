@@ -28,17 +28,42 @@ export const CAR = {
 
 export const ENGINE = {
   topSpeed: CAR.topSpeed,
-  gears: 6,
+  gearTops: [11, 19, 27, 36, 45, CAR.topSpeed], // m/s där varje växel tar slut; korta låga växlar
   idleRpm: 0.2, // varvtal anges 0–1
-  shiftRpm: 0.6, // varvtal direkt efter uppväxling
+  shiftRpm: 0.5, // varvtal direkt efter uppväxling
+  flare: 0.1, // så mycket varvar motorn upp direkt när gasen trycks ned
+  coastDrop: 0.05, // och sjunker när den släpps
+  revRise: 9, // hur snabbt varvtalet följer efter uppåt, per sekund
+  revFall: 5, // och nedåt
+  blip: 0.18, // gasstöten vid nedväxling
   stillSpeed: 0.5, // m/s; långsammare än så räknas som stillastående
   stopDelay: 1.5, // sekunder stillastående innan motorn stängs av
 }
 
+export const ENGINE_SOUND = {
+  points: [1500, 2500, 3500, 4500, 5500, 6500, 7500, 8500], // varvtal med en slinga var i public/audio/engine
+  redlineRpm: 8700, // så högt låter motorn vid varvtal 1
+  offLoadGain: 4, // förstärker motorbromsen, som simuleringen gör mycket svag
+  shiftCut: 0.09, // sekunder utan gas vid uppväxling
+}
+export const ENGINE_FX = {
+  bassHz: 180,
+  bassGain: 5, // dB
+  drive: 1.6, // mjuk mättnad som ger tryck
+  echoSeconds: 0.35,
+  echoVolume: 0.18,
+  popMinRpm: 0.6, // under detta varvtal knallar det inte
+  popVolume: 0.5,
+}
+export const ENGINE_SOUNDS = [
+  { name: 'V10', folder: 'v10', idleRpm: 898 },
+  { name: 'V8', folder: 'v8', idleRpm: 1051 },
+]
+
 export const SOUND = {
   volume: 0.6,
-  engineIdleVolume: 0.45,
-  engineThrottleVolume: 0.8,
+  engineVolume: 1.6, // med gas
+  engineCoastVolume: 0.8, // tomgång och släppt gas
   skidVolume: 0.6,
   windVolume: 0.3,
   skidStart: 3, // m/s sidledes innan däcken börjar skrika
@@ -83,4 +108,12 @@ export const EXPLOSION = {
   spin: 6, // radianer per sekund
   seconds: 2,
   debris: 90,
+}
+
+export const START_BOOST = {
+  fullReaction: 0.18, // sekunder; så snabbt eller snabbare ger 100 %
+  zeroReaction: 0.55, // så sent ger ingen boost
+  acceleration: 12, // extra m/s² vid 100 %
+  seconds: 1.2,
+  revRpm: 0.85, // varvtal när man gasar på stället före start
 }
