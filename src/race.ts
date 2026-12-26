@@ -1,7 +1,7 @@
 // Loppets regler: nedräkning, varv, kontroller, mellantider och rekord.
 import { RACE } from './config.ts'
 import { MAX_RUN_SECONDS, type Pose, type Run, type Sample, SAMPLE_INTERVAL } from './ghost.ts'
-import type { Gate } from './track.ts'
+import type { Gate } from './trackBuilder.ts'
 
 export interface Point {
   x: number
@@ -13,7 +13,8 @@ export interface RaceState {
   countdown: number // sekunder kvar
   countdownTotal: number
   time: number
-  lap: number // 1 till RACE.laps
+  lap: number // 1 till laps
+  laps: number
   passed: number // passerade kontroller på det här varvet
   delta: number | null // senaste mellantiden mot rekordet, negativt är snabbare
   best: Run | null
@@ -41,13 +42,19 @@ function crossing(gate: Gate, from: Point, to: Point): number | null {
   return Math.abs(x * gate.dz - z * gate.dx) <= gate.halfWidth ? fraction : null
 }
 
-export function createRace(start: Gate, checkpoints: readonly Gate[], saved: Run | null = null): Race {
+export function createRace(
+  finishGate: Gate,
+  checkpoints: readonly Gate[],
+  laps: number,
+  saved: Run | null = null,
+): Race {
   const fresh = (best: Run | null, seconds: number = RACE.countdownSeconds): RaceState => ({
     phase: 'countdown',
     countdown: seconds,
     countdownTotal: seconds,
     time: 0,
     lap: 1,
+    laps,
     passed: 0,
     delta: null,
     best,
@@ -102,7 +109,7 @@ export function createRace(start: Gate, checkpoints: readonly Gate[], saved: Run
       return 'split'
     }
 
-    const atLine = crossing(start, from, to)
+    const atLine = crossing(finishGate, from, to)
     // Utan passerade kontroller är det själva starten (eller en vändning vid linjen).
     if (atLine === null || state.passed === 0) return null
     if (state.passed < checkpoints.length) {
@@ -115,7 +122,7 @@ export function createRace(start: Gate, checkpoints: readonly Gate[], saved: Run
     const time = previous + dt * atLine
     split(time)
     state.passed = 0
-    if (state.lap === RACE.laps) {
+    if (state.lap === laps) {
       finish(time, pose)
       return 'finished'
     }

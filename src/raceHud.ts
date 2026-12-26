@@ -1,7 +1,7 @@
-import { RACE } from './config.ts'
 import { formatDelta, formatTime } from './formatTime.ts'
-import { MEDAL_LIST, medalFor } from './medals.ts'
+import { medalFor, medalList } from './medals.ts'
 import type { RaceEvent, RaceState } from './race.ts'
+import type { TrackDef } from './tracks.ts'
 
 const MESSAGE_SECONDS = 2
 const GO_SECONDS = 0.8
@@ -13,7 +13,7 @@ export interface RaceHud {
   update(state: Readonly<RaceState>, dt: number): void
 }
 
-export function createRaceHud(): RaceHud {
+export function createRaceHud(track: TrackDef): RaceHud {
   const element = (id: string): HTMLElement => document.getElementById(id)!
   const time = element('race-time')
   const lap = element('race-lap')
@@ -32,7 +32,7 @@ export function createRaceHud(): RaceHud {
   }
 
   function showResult(state: Readonly<RaceState>): void {
-    const medal = medalFor(state.time)
+    const medal = medalFor(track, state.time)
     element('result-medal').textContent = medal ? `${medal.name}medalj` : 'Ingen medalj den här gången'
     element('result-medal').style.color = medal?.color ?? '#fff'
     element('result-time').textContent = formatTime(state.time)
@@ -56,11 +56,11 @@ export function createRaceHud(): RaceHud {
     update(state, dt) {
       remaining -= dt
       time.textContent = formatTime(state.time)
-      lap.textContent = `${state.lap}/${RACE.laps}`
+      lap.textContent = `${state.lap}/${state.laps}`
       best.textContent = formatTime(state.best?.time ?? null)
 
       // Nästa medalj att jaga: den sämsta som rekordet ännu inte klarar.
-      const goal = [...MEDAL_LIST].reverse().find((m) => !state.best || state.best.time > m.time)
+      const goal = medalList(track).reverse().find((m) => !state.best || state.best.time > m.time)
       target.textContent = goal ? `${goal.name} ${formatTime(goal.time)}` : 'Alla medaljer tagna'
       target.style.color = goal?.color ?? FASTER
 

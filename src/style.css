@@ -70,7 +70,7 @@ body {
 }
 
 #result {
-  top: 22%;
+  top: 6%;
   left: 50%;
   transform: translateX(-50%);
   min-width: 320px;
@@ -156,4 +156,21 @@ body {
 .menu-open #result,
 .menu-open #hud {
   visibility: hidden;
+}
+
+#menu-tracks {
+  display: flex;
+  gap: 6px;
+}
+
+#menu-tracks button {
+  flex: 1;
+  padding: 8px 2px;
+  font-size: 14px;
+}
+
+#menu button[aria-pressed='true'] {
+  background: #29d3ff;
+  color: #10141c;
+  text-shadow: none;
 }

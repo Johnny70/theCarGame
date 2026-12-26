@@ -1,15 +1,14 @@
 import * as THREE from 'three'
-import { barrierSegments } from './barrierLayout.ts'
 import { centered, loadModel } from './models.ts'
+import type { Segment } from './trackBuilder.ts'
 
 const SCALE = 8 // ger en ungefär en meter hög sarg
 const GROUND_Y = -0.09
 const PIECES_PER_COLOR = 3
 
 /** Ritar sargen med Kenneys barriärer, omväxlande röda och vita, som instanser. */
-export async function createBarrierView(scene: THREE.Scene): Promise<void> {
+export async function createBarrierView(scene: THREE.Scene, segments: readonly Segment[]): Promise<void> {
   const models = await Promise.all(['barrierRed', 'barrierWhite'].map(async (n) => centered(await loadModel(n))))
-  const segments = barrierSegments()
   const place = new THREE.Object3D()
   const matrix = new THREE.Matrix4()
 
@@ -20,9 +19,9 @@ export async function createBarrierView(scene: THREE.Scene): Promise<void> {
     model.traverse((part) => {
       if (!(part instanceof THREE.Mesh)) return
       const instances = new THREE.InstancedMesh(part.geometry, part.material, mine.length)
-      mine.forEach(({ x, z, tx, tz, length }, i) => {
-        place.position.set(x, GROUND_Y, z)
-        place.rotation.y = Math.atan2(-tz, tx) // modellens längd går längs X
+      mine.forEach(({ x, z, tx, tz, length, y, pitch }, i) => {
+        place.position.set(x, GROUND_Y + y, z)
+        place.rotation.set(0, Math.atan2(-tz, tx), pitch, 'YZX') // modellens längd går längs X
         place.scale.set(length / width, SCALE, SCALE)
         place.updateMatrix()
         instances.setMatrixAt(i, matrix.multiplyMatrices(place.matrix, part.matrixWorld))

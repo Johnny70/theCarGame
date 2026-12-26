@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { MEDALS, RACE } from '../src/config.ts'
+import { RACE } from '../src/config.ts'
 import { formatDelta, formatTime } from '../src/formatTime.ts'
 import { parseRun, type Pose, sampleAt } from '../src/ghost.ts'
 import { medalFor } from '../src/medals.ts'
 import { createRace, type Race, type RaceEvent } from '../src/race.ts'
-import { CHECKPOINTS, type Gate, START_GATE } from '../src/track.ts'
+import { buildTrack, type Gate } from '../src/trackBuilder.ts'
+import { TRACKS } from '../src/tracks.ts'
 
+const OVAL = TRACKS[0]
+const { finish: START_GATE, checkpoints: CHECKPOINTS } = buildTrack(OVAL)
+const LAPS = 3
 const POSE: Pose = [0, 0, 0, 0, 0, 0, 1]
 
 /** Passerar porten rakt i dess riktning. */
@@ -16,14 +20,14 @@ function pass(race: Race, gate: Gate, dt = 1): RaceEvent {
 }
 
 function started(): Race {
-  const race = createRace(START_GATE, CHECKPOINTS)
+  const race = createRace(START_GATE, CHECKPOINTS, LAPS)
   race.step({ x: 0, z: 0 }, { x: 0, z: 0 }, POSE, RACE.countdownSeconds)
   return race
 }
 
 function drive(race: Race, dt = 1): RaceEvent {
   let event: RaceEvent = null
-  for (let lap = 0; lap < RACE.laps; lap++) {
+  for (let lap = 0; lap < LAPS; lap++) {
     for (const gate of CHECKPOINTS) pass(race, gate, dt)
     event = pass(race, START_GATE, dt)
   }
@@ -31,7 +35,7 @@ function drive(race: Race, dt = 1): RaceEvent {
 }
 
 test('nedräkningen ger tre toner och sedan start', () => {
-  const race = createRace(START_GATE, CHECKPOINTS)
+  const race = createRace(START_GATE, CHECKPOINTS, LAPS)
   const events: RaceEvent[] = []
   for (let i = 0; i < 400 && race.state().phase === 'countdown'; i++) {
     const event = race.step({ x: 0, z: 0 }, { x: 0, z: 0 }, POSE, 1 / 60)
@@ -52,7 +56,7 @@ test('tre hela varv ger mål, rekord och mellantider', () => {
   assert.equal(drive(race), 'finished')
   const { best, record } = race.state()
   assert.equal(record, true)
-  assert.equal(best!.splits.length, RACE.laps * (CHECKPOINTS.length + 1))
+  assert.equal(best!.splits.length, LAPS * (CHECKPOINTS.length + 1))
   assert.equal(best!.time, best!.splits.at(-1))
 })
 
@@ -64,8 +68,7 @@ test('mellantiden jämförs med rekordet, och ett sämre försök ersätter det 
   race.step({ x: 0, z: 0 }, { x: 0, z: 0 }, POSE, RACE.countdownSeconds)
   pass(race, CHECKPOINTS[0], 2)
   assert.equal(race.state().delta, 1)
-  pass(race, CHECKPOINTS[1], 2)
-  pass(race, CHECKPOINTS[2], 2)
+  for (const gate of CHECKPOINTS.slice(1)) pass(race, gate, 2)
   pass(race, START_GATE, 2)
   drive(race, 2)
   assert.equal(race.state().best, best)
@@ -77,13 +80,14 @@ test('en missad kontroll gör att varvet körs om', () => {
   assert.equal(pass(race, START_GATE), 'missed')
   assert.equal(race.state().lap, 1)
   assert.equal(drive(race), 'finished')
-  assert.equal(race.state().best!.splits.length, RACE.laps * (CHECKPOINTS.length + 1))
+  assert.equal(race.state().best!.splits.length, LAPS * (CHECKPOINTS.length + 1))
 })
 
 test('medaljer och tider', () => {
-  assert.equal(medalFor(MEDALS.gold)!.name, 'Guld')
-  assert.equal(medalFor(MEDALS.gold + 0.01)!.name, 'Silver')
-  assert.equal(medalFor(MEDALS.bronze + 0.01), null)
+  const { gold, bronze } = OVAL.medals
+  assert.equal(medalFor(OVAL, gold)!.name, 'Guld')
+  assert.equal(medalFor(OVAL, gold + 0.01)!.name, 'Silver')
+  assert.equal(medalFor(OVAL, bronze + 0.01), null)
   assert.equal(formatTime(65.4321), '1:05.43')
   assert.equal(formatDelta(-0.244), '−0.24')
 })
@@ -102,7 +106,7 @@ test('rekordet kan sparas, läsas och spelas upp; trasig data ignoreras', (t) =>
 })
 
 test('start från menyn kan ha en längre nedräkning', () => {
-  const race = createRace(START_GATE, CHECKPOINTS)
+  const race = createRace(START_GATE, CHECKPOINTS, LAPS)
   race.restart(5)
   let tones = 0
   for (let i = 0; i < 600 && race.state().phase === 'countdown'; i++) {

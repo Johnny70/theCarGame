@@ -54,13 +54,11 @@ export const BARRIER = {
 }
 
 export const RACE = {
-  laps: 3,
   countdownSeconds: 3, // snabb omstart med R
   introCountdownSeconds: 5, // start från menyn, medan kameran snurrar runt bilen
   startSetback: 4, // meter bakom startlinjen
 }
 
-export const MEDALS = { gold: 38, silver: 41, bronze: 47 } // sekunder för tre varv
 
 export const CAMERA = {
   distance: 8, // bakom bilen under körning
@@ -72,4 +70,17 @@ export const CAMERA = {
   menuTurnSpeed: 0.25, // radianer per sekund runt bilen i menyn
   introDistance: 5, // närmast, halvvägs runt
   introHeight: 2,
+}
+
+export const MUSIC = {
+  menuVolume: 0.9, // 0–1
+  raceVolume: 0.9, // ungefär lika stark som motorn vid full gas
+}
+
+export const EXPLOSION = {
+  minImpact: 8, // m/s in i slutväggen för att det ska smälla
+  lift: 14, // m/s som bilen kastas upp
+  spin: 6, // radianer per sekund
+  seconds: 2,
+  debris: 90,
 }

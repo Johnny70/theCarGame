@@ -1,11 +1,14 @@
 import { formatTime } from './formatTime.ts'
-import { MEDAL_LIST, medalFor } from './medals.ts'
+import { medalFor, medalList } from './medals.ts'
+import { type TrackDef, TRACKS } from './tracks.ts'
 
 export interface MenuActions {
   start(): void
   resume(): void
   toggleSound(): void
+  toggleMusic(): void
   nextEngine(): void
+  selectTrack(id: string): void
 }
 
 export interface Menu {
@@ -15,7 +18,7 @@ export interface Menu {
   close(): void
 }
 
-export function createMenu(actions: MenuActions): Menu {
+export function createMenu(track: TrackDef, actions: MenuActions): Menu {
   const element = (id: string): HTMLElement => document.getElementById(id)!
   const menu = element('menu')
   const resume = element('menu-resume')
@@ -32,7 +35,22 @@ export function createMenu(actions: MenuActions): Menu {
   onClick('menu-resume', actions.resume)
   onClick('menu-start', actions.start)
   onClick('menu-sound', actions.toggleSound)
+  onClick('menu-music', actions.toggleMusic)
   onClick('menu-engine', actions.nextEngine)
+
+  element('menu-tracks').replaceChildren(
+    ...TRACKS.map((other) => {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.textContent = other.name
+      button.setAttribute('aria-pressed', String(other.id === track.id))
+      button.addEventListener('click', () => {
+        if (other.id !== track.id) actions.selectTrack(other.id)
+      })
+      return button
+    }),
+  )
+  element('menu-kind').textContent = track.laps === null ? 'Sträcka, start till mål' : `Varvbana, ${track.laps} varv`
 
   return {
     isOpen: () => !menu.hidden,
@@ -40,10 +58,10 @@ export function createMenu(actions: MenuActions): Menu {
       menu.hidden = false
       resume.hidden = !canResume
       start.textContent = canResume ? 'Börja om' : 'Kör'
-      const medal = best === null ? null : medalFor(best)
+      const medal = best === null ? null : medalFor(track, best)
       element('menu-best').textContent = best === null ? 'Inget rekord än' : `Rekord ${formatTime(best)}`
       element('menu-medals').replaceChildren(
-        ...MEDAL_LIST.map(({ name, color, time }) => {
+        ...medalList(track).map(({ name, color, time }) => {
           const item = document.createElement('li')
           const taken = medal !== null && best !== null && best <= time
           item.textContent = `${taken ? '★' : '☆'} ${name} ${formatTime(time)}`

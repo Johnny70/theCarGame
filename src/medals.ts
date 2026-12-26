@@ -1,4 +1,4 @@
-import { MEDALS } from './config.ts'
+import type { TrackDef } from './tracks.ts'
 
 export interface Medal {
   name: string
@@ -6,13 +6,15 @@ export interface Medal {
   time: number
 }
 
-/** Medaljerna från bäst till sämst. */
-export const MEDAL_LIST: readonly Medal[] = [
-  { name: 'Guld', color: '#ffd60a', time: MEDALS.gold },
-  { name: 'Silver', color: '#d7dde5', time: MEDALS.silver },
-  { name: 'Brons', color: '#d9925b', time: MEDALS.bronze },
-]
+/** Banans medaljer från bäst till sämst. */
+export function medalList({ medals }: TrackDef): Medal[] {
+  return [
+    { name: 'Guld', color: '#ffd60a', time: medals.gold },
+    { name: 'Silver', color: '#d7dde5', time: medals.silver },
+    { name: 'Brons', color: '#d9925b', time: medals.bronze },
+  ]
+}
 
-export function medalFor(time: number): Medal | null {
-  return MEDAL_LIST.find((medal) => time <= medal.time) ?? null
+export function medalFor(track: TrackDef, time: number): Medal | null {
+  return medalList(track).find((medal) => time <= medal.time) ?? null
 }

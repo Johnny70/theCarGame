@@ -128,7 +128,7 @@
       "tests/barriers.test.ts"
     ],
     "outcome": "klart",
-    "note": "npm test och bygge körda utan fel. Tider och spöke nollställda. Ingen ny skärmbild. Inte incheckad."
+    "note": "npm test och bygge körda utan fel. Tider och spöke nollställda. Ingen ny skärmbild. Incheckad på användarens begäran."
   },
   {
     "ts": "2026-12-26T19:14:43+01:00",
@@ -157,7 +157,7 @@
       "src/scenery.ts"
     ],
     "outcome": "klart",
-    "note": "npm test 23/23 och bygge gick igenom, körvyn kontrollerad i headless Chrome. Inte incheckad."
+    "note": "npm test 23/23 och bygge gick igenom, körvyn kontrollerad i headless Chrome. Incheckad på användarens begäran."
   },
   {
     "ts": "2026-12-26T19:22:36+01:00",
@@ -168,7 +168,7 @@
       "src/main.ts"
     ],
     "outcome": "klart",
-    "note": "npm test och bygge gick igenom, närbild före/efter renderad i headless Chrome. Inte incheckad."
+    "note": "npm test och bygge gick igenom, närbild före/efter renderad i headless Chrome. Incheckad på användarens begäran."
   },
   {
     "ts": "2026-12-26T19:31:25+01:00",
@@ -179,7 +179,7 @@
       "src/scenery.ts"
     ],
     "outcome": "klart",
-    "note": "Bilden flyttades från textures/ till public/textures/. npm test 23/23 och bygge gick igenom, vyn kontrollerad i headless Chrome. Bildens källa och licens är inte noterade. Inte incheckad."
+    "note": "Bilden flyttades från textures/ till public/textures/. npm test 23/23 och bygge gick igenom, vyn kontrollerad i headless Chrome. Bildens källa och licens är inte noterade. Incheckad på användarens begäran."
   },
   {
     "ts": "2026-12-26T19:34:56+01:00",
@@ -189,7 +189,7 @@
       "src/carView.ts"
     ],
     "outcome": "klart",
-    "note": "npm test 23/23 och bygge gick igenom, närbild kontrollerad med platshållaren. Egen bild inte provad. Inte incheckad."
+    "note": "npm test 23/23 och bygge gick igenom, närbild kontrollerad med platshållaren. Egen bild inte provad. Incheckad på användarens begäran."
   },
   {
     "ts": "2026-12-26T19:36:52+01:00",
@@ -203,7 +203,7 @@
       "tests/cameraPose.test.ts"
     ],
     "outcome": "klart",
-    "note": "npm test 25/25 och bygge gick igenom. Intro och överhoppning med tangent kontrollerade i headless Chrome. Inte incheckad."
+    "note": "npm test 25/25 och bygge gick igenom. Intro och överhoppning med tangent kontrollerade i headless Chrome. Incheckad på användarens begäran."
   },
   {
     "ts": "2026-12-26T19:38:48+01:00",
@@ -220,7 +220,7 @@
       "tests/"
     ],
     "outcome": "klart",
-    "note": "npm test 27/27 och bygge gick igenom. Meny, start, paus och återgång kontrollerade i headless Chrome. Inte incheckad."
+    "note": "npm test 27/27 och bygge gick igenom. Meny, start, paus och återgång kontrollerade i headless Chrome. Incheckad på användarens begäran."
   },
   {
     "ts": "2026-12-26T19:42:23+01:00",
@@ -229,6 +229,63 @@
       "src/sponsor.ts"
     ],
     "outcome": "klart",
-    "note": "npm test 27/27 och bygge gick igenom, närbild kontrollerad. Inte incheckad."
+    "note": "npm test 27/27 och bygge gick igenom, närbild kontrollerad. Incheckad på användarens begäran."
+  },
+  {
+    "ts": "2026-12-26T20:07:09+01:00",
+    "task": "Commit 0c95f46; banor som data, tre banor (Ovalen, Hoppet, Serpentinen), banval i menyn",
+    "files": [
+      "src/tracks.ts",
+      "src/trackBuilder.ts",
+      "src/rampColliders.ts",
+      "src/scenery.ts",
+      "src/barriers.ts",
+      "src/race.ts",
+      "src/menu.ts",
+      "src/",
+      "tests/",
+      "index.html"
+    ],
+    "outcome": "klart",
+    "note": "npm test 32/32 (testförare kör alla banor) och bygge gick igenom, banorna kontrollerade uppifrån i headless Chrome. Körkänslan i hoppet inte bedömd. Ovalens rekord nollställt. Incheckad på användarens begäran."
+  },
+  {
+    "ts": "2026-12-26T20:25:24+01:00",
+    "task": "Spelmusik (Suno) i meny och lopp, med egen knapp",
+    "files": [
+      "public/music/",
+      "src/music.ts",
+      "src/main.ts",
+      "src/menu.ts",
+      "src/config.ts",
+      "index.html"
+    ],
+    "outcome": "klart",
+    "note": "npm test och bygge körda. Uppspelning, volymbyte och tystning kontrollerade i headless Chrome. Incheckad på användarens begäran."
+  },
+  {
+    "ts": "2026-12-26T20:29:38+01:00",
+    "task": "Höjd musikvolym (0.9 i meny och lopp)",
+    "files": [
+      "src/config.ts"
+    ],
+    "outcome": "klart",
+    "note": "npm test och bygge körda. Balansen är inte avlyssnad."
+  },
+  {
+    "ts": "2026-12-26T20:31:49+01:00",
+    "task": "Explosion när bilen kör in i väggen efter mål på sträckorna",
+    "files": [
+      "src/explosion.ts",
+      "src/barriers.ts",
+      "src/trackBuilder.ts",
+      "src/sound.ts",
+      "src/main.ts",
+      "src/config.ts",
+      "src/style.css",
+      "tests/"
+    ],
+    "outcome": "klart",
+    "note": "npm test 33/33 och bygge gick igenom; simulering visar att smällen utlöses vid 30 och 50 m/s i mål. Effekten renderad separat i headless Chrome, inte sedd i ett riktigt lopp. Incheckad på användarens begäran."
   }
 ]

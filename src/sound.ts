@@ -17,6 +17,8 @@ export interface Sound {
   nextEngine(): void
   /** Kort ton, används till nedräkningen. */
   beep(frequency: number, seconds: number): void
+  /** En dov smäll till explosionen. */
+  boom(): void
 }
 
 const SMOOTHING = 0.05 // sekunder; döljer hack mellan bildrutorna
@@ -50,6 +52,7 @@ function createGraph(context: AudioContext) {
   noise.start()
 
   const graph = {
+    noiseBuffer: buffer,
     master,
     engine,
     skid,
@@ -135,5 +138,21 @@ export function createSound(
     oscillator.stop(context.currentTime + seconds)
   }
 
-  return { update, toggleMute, nextEngine, beep }
+  function boom(): void {
+    if (!context || !graph) return
+    const source = context.createBufferSource()
+    source.buffer = graph.noiseBuffer
+    const filter = context.createBiquadFilter()
+    filter.type = 'lowpass'
+    filter.frequency.setValueAtTime(1200, context.currentTime)
+    filter.frequency.exponentialRampToValueAtTime(80, context.currentTime + 1.2)
+    const gain = context.createGain()
+    gain.gain.setValueAtTime(1.6, context.currentTime)
+    gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 1.4)
+    source.connect(filter).connect(gain).connect(graph.master)
+    source.start()
+    source.stop(context.currentTime + 1.5)
+  }
+
+  return { update, toggleMute, nextEngine, beep, boom }
 }
