@@ -31,7 +31,8 @@ export interface Car {
   slipSpeed(): number
 }
 
-export function createCar(world: RAPIER.World): Car {
+/** isDrivable avgör vilka kolliderare hjulen får stå på. */
+export function createCar(world: RAPIER.World, isDrivable?: (collider: RAPIER.Collider) => boolean): Car {
   const body = world.createRigidBody(
     RAPIER.RigidBodyDesc.dynamic()
       .setTranslation(0, 0.5, 0)
@@ -46,7 +47,7 @@ export function createCar(world: RAPIER.World): Car {
       .setCcdEnabled(true),
   )
   world.createCollider(
-    RAPIER.ColliderDesc.cuboid(0.8, 0.3, 1.9).setTranslation(0, 0.75, -0.05).setDensity(0),
+    RAPIER.ColliderDesc.cuboid(1.1, 0.3, 1.9).setTranslation(0, 0.75, -0.05).setDensity(0),
     body,
   )
 
@@ -137,7 +138,7 @@ export function createCar(world: RAPIER.World): Car {
       vehicle.setWheelFrictionSlip(i, input.handbrake ? CAR.handbrakeRearGrip : CAR.grip)
     }
 
-    vehicle.updateVehicle(dt)
+    vehicle.updateVehicle(dt, undefined, undefined, isDrivable)
 
     // Nedåtkraft längs bilens egen ned-riktning, bara när hjulen har kontakt.
     if (isGrounded()) {

@@ -3,7 +3,7 @@ export const PHYSICS_STEP = 1 / 60
 export const GRAVITY = 20 // mer än verklig gravitation ger snabbare, tyngre arkadkänsla
 
 export const CAR_SCALE = 3
-export const ROAD_SCALE = 12
+export const ROAD_SCALE = 20 // även vägens bredd i meter
 
 export const CAR = {
   mass: 150,
@@ -43,4 +43,12 @@ export const SOUND = {
   windVolume: 0.3,
   skidStart: 3, // m/s sidledes innan däcken börjar skrika
   skidFull: 14,
+}
+
+export const BARRIER = {
+  friction: 0.05, // lågt så att bilen glider längs sargen i stället för att hugga tag
+  impactLossPerSpeed: 0.015, // andel fart som försvinner per m/s rakt in i sargen
+  maxImpactLoss: 0.45,
+  scrapeDrag: 0.5, // fartförlust per sekund medan man skrapar
+  contactDistance: 0.05,
 }

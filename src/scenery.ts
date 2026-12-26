@@ -12,10 +12,10 @@ import {
 } from './track.ts'
 
 const GROUND_Y = -0.09
-const ROAD_Y = -0.19 // lägger asfalten i nivå med hjulen
+const ROAD_Y = -0.07 - 0.01 * ROAD_SCALE // lägger asfalten i nivå med hjulen
 const CORNER_OFFSET = 1.5 * ROAD_SCALE // från kurvans mittpunkt till bitens mitt
 const TREE_SCALE = 8
-const TREE_MARGIN = 16
+const TREE_MARGIN = 19
 
 function createStartLine(): THREE.Mesh {
   const canvas = document.createElement('canvas')

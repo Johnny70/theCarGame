@@ -1,7 +1,7 @@
 import { type Ghost, parseGhost } from './ghost.ts'
 
-const KEY = 'theCarGame.best.oval'
-const GHOST_KEY = 'theCarGame.ghost.oval'
+const KEY = 'theCarGame.best.oval3' // byt namn när banan ändras, gamla tider gäller inte då
+const GHOST_KEY = 'theCarGame.ghost.oval3'
 
 /** Tolkar ett sparat rekord; allt som inte är en rimlig tid ignoreras. */
 export function parseBest(text: string | null): number | null {

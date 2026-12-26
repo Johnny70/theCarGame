@@ -99,5 +99,35 @@
     ],
     "outcome": "klart",
     "note": "npm test 22/22 och bygge gick igenom. Spöket syns i headless Chrome med testdata. Spökbilen checkades in när användaren gav klartecken till sargarna."
+  },
+  {
+    "ts": "2026-12-26T19:08:59+01:00",
+    "task": "Bredare bana (15 m) och dämpande sargar",
+    "files": [
+      "src/barrierLayout.ts",
+      "src/barriers.ts",
+      "src/barrierView.ts",
+      "src/config.ts",
+      "src/track.ts",
+      "src/car.ts",
+      "src/scenery.ts",
+      "src/records.ts",
+      "src/main.ts",
+      "tests/barriers.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "npm test 26/26 och bygge gick igenom. Vy från bilen och uppifrån kontrollerad i headless Chrome. Tider och spöke nollställda (ny lagringsnyckel). Inte incheckad än."
+  },
+  {
+    "ts": "2026-12-26T19:10:28+01:00",
+    "task": "Ännu bredare bana (20 m)",
+    "files": [
+      "src/config.ts",
+      "src/track.ts",
+      "src/records.ts",
+      "tests/barriers.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "npm test och bygge körda utan fel. Tider och spöke nollställda. Ingen ny skärmbild. Inte incheckad."
   }
 ]

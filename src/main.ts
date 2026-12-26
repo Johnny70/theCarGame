@@ -1,5 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat'
 import * as THREE from 'three'
+import { createBarriers } from './barriers.ts'
+import { createBarrierView } from './barrierView.ts'
 import { createCar } from './car.ts'
 import { createCarView } from './carView.ts'
 import { createChaseCamera } from './chaseCamera.ts'
@@ -37,11 +39,13 @@ sun.shadow.mapSize.set(2048, 2048)
 Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, far: 100 })
 scene.add(sun, sun.target, new THREE.HemisphereLight(0xffffff, 0x557755, 1.5))
 
-const car = createCar(world)
+const barriers = createBarriers(world)
+const car = createCar(world, (collider) => !barriers.isBarrier(collider))
 const [view, ghostView] = await Promise.all([
   createCarView(scene, car),
   createGhostView(scene),
   createScenery(scene, world),
+  createBarrierView(scene),
 ])
 const chase = createChaseCamera()
 
@@ -95,7 +99,9 @@ renderer.setAnimationLoop((time) => {
   while (accumulator >= PHYSICS_STEP) {
     car.update(input, PHYSICS_STEP)
     const from = car.body.translation()
+    const velocity = car.body.linvel()
     world.step()
+    barriers.apply(car.body, velocity, PHYSICS_STEP)
     const event = laps.step(from, car.body.translation(), PHYSICS_STEP)
     if (event === 'record') saveBest(laps.state().best!)
     lapHud.show(event)
