@@ -15,6 +15,8 @@ export interface Sound {
   update(state: SoundState): void
   toggleMute(): void
   nextEngine(): void
+  /** Kort ton, används till nedräkningen. */
+  beep(frequency: number, seconds: number): void
 }
 
 const SMOOTHING = 0.05 // sekunder; döljer hack mellan bildrutorna
@@ -121,5 +123,17 @@ export function createSound(
     onEngineChange(graph.voices[selected].name)
   }
 
-  return { update, toggleMute, nextEngine }
+  function beep(frequency: number, seconds: number): void {
+    if (!context || !graph) return
+    const oscillator = context.createOscillator()
+    const gain = context.createGain()
+    oscillator.frequency.value = frequency
+    gain.gain.setValueAtTime(0.4, context.currentTime)
+    gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + seconds)
+    oscillator.connect(gain).connect(graph.master)
+    oscillator.start()
+    oscillator.stop(context.currentTime + seconds)
+  }
+
+  return { update, toggleMute, nextEngine, beep }
 }

@@ -1,13 +1,13 @@
 import * as THREE from 'three'
 import { CAR_SCALE } from './config.ts'
-import { type Ghost, sampleAt } from './ghost.ts'
+import { type Run, sampleAt } from './ghost.ts'
 import { loadModel } from './models.ts'
 
 const OPACITY = 0.4
 
 export interface GhostView {
   /** Visar spöket vid varvtiden, eller gömmer det om time är null. */
-  render(ghost: Ghost | null, time: number | null): void
+  render(ghost: Run | null, time: number | null): void
 }
 
 export async function createGhostView(scene: THREE.Scene): Promise<GhostView> {

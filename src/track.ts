@@ -1,5 +1,5 @@
 // Ovalens geometri, utan grafik. Bilen startar i origo och kör mot +Z, kurvorna går åt vänster (+X).
-import { ROAD_SCALE } from './config.ts'
+import { RACE, ROAD_SCALE } from './config.ts'
 
 const STRAIGHT_TILES = 8
 export const ROAD_WIDTH = ROAD_SCALE
@@ -37,3 +37,6 @@ export function outwardNormal(x: number, z: number): { nx: number; nz: number; o
   if (distance === 0) return { nx: 1, nz: 0, offset: -TURN_RADIUS }
   return { nx: dx / distance, nz: dz / distance, offset: distance - TURN_RADIUS }
 }
+
+/** Där bilen står när ett försök börjar. */
+export const START_POSITION = { x: 0, y: 0.5, z: START_LINE_Z - RACE.startSetback }

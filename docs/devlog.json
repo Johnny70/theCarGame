@@ -129,5 +129,24 @@
     ],
     "outcome": "klart",
     "note": "npm test och bygge körda utan fel. Tider och spöke nollställda. Ingen ny skärmbild. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-26T19:14:43+01:00",
+    "task": "Commit 3ed9176; stående start med nedräkning, tre varv, mellantider, medaljer och kontrollportaler",
+    "files": [
+      "src/race.ts",
+      "src/raceHud.ts",
+      "src/medals.ts",
+      "src/ghost.ts",
+      "src/checkpointView.ts",
+      "src/records.ts",
+      "src/sound.ts",
+      "src/main.ts",
+      "index.html",
+      "src/style.css",
+      "tests/"
+    ],
+    "outcome": "klart",
+    "note": "npm test 23/23 och bygge gick igenom; en bugg i sista mätpunkten hittades av test och rättades. Nedräkning och körning kontrollerade i headless Chrome. Målskärmen är inte sedd i webbläsaren. Incheckad efter användarens provkörning."
   }
 ]

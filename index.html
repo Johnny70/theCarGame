@@ -12,15 +12,23 @@
       <div>WASD / pilar: kör · Mellanslag: handbroms · R: börja om · <span id="sound-hint">M: ljud av</span> · <span id="engine-hint">N: byt motor (V10)</span></div>
       <canvas id="tachometer" aria-label="Varvräknare"></canvas>
     </div>
-    <div id="laps">
-      <div id="lap-current">0:00.00</div>
+    <div id="race">
+      <div id="race-time">0:00.00</div>
       <dl>
-        <dt>Förra</dt>
-        <dd id="lap-last"></dd>
-        <dt>Bästa</dt>
-        <dd id="lap-best"></dd>
+        <dt>Varv</dt>
+        <dd id="race-lap"></dd>
+        <dt>Rekord</dt>
+        <dd id="race-best"></dd>
+        <dt>Mål</dt>
+        <dd id="race-target"></dd>
       </dl>
-      <div id="lap-status"></div>
+    </div>
+    <div id="banner" role="status"></div>
+    <div id="result" hidden>
+      <div id="result-medal"></div>
+      <div id="result-time"></div>
+      <div id="result-record"></div>
+      <p>Tryck R för att köra igen</p>
     </div>
     <script type="module" src="/src/boot.ts"></script>
   </body>

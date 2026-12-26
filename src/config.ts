@@ -52,3 +52,11 @@ export const BARRIER = {
   scrapeDrag: 0.5, // fartförlust per sekund medan man skrapar
   contactDistance: 0.05,
 }
+
+export const RACE = {
+  laps: 3,
+  countdownSeconds: 3,
+  startSetback: 4, // meter bakom startlinjen
+}
+
+export const MEDALS = { gold: 38, silver: 41, bronze: 47 } // sekunder för tre varv

@@ -2,17 +2,17 @@ import RAPIER from '@dimforge/rapier3d-compat'
 import * as THREE from 'three'
 import { createBarriers } from './barriers.ts'
 import { createBarrierView } from './barrierView.ts'
-import { createCar } from './car.ts'
+import { type CarInput, createCar } from './car.ts'
 import { createCarView } from './carView.ts'
+import { createCheckpointView } from './checkpointView.ts'
 import { createChaseCamera } from './chaseCamera.ts'
 import { GRAVITY, PHYSICS_STEP } from './config.ts'
 import { createDrivetrain } from './drivetrain.ts'
-import { createGhostRecorder } from './ghost.ts'
 import { createGhostView } from './ghostView.ts'
 import { createInput } from './input.ts'
-import { createLapHud } from './lapHud.ts'
-import { createLapTimer } from './lapTimer.ts'
-import { loadBest, loadGhost, saveBest, saveGhost } from './records.ts'
+import { createRace } from './race.ts'
+import { createRaceHud } from './raceHud.ts'
+import { loadRun, saveRun } from './records.ts'
 import { createScenery } from './scenery.ts'
 import { createSound } from './sound.ts'
 import { createTachometer } from './tachometer.ts'
@@ -46,6 +46,7 @@ const [view, ghostView] = await Promise.all([
   createGhostView(scene),
   createScenery(scene, world),
   createBarrierView(scene),
+  createCheckpointView(scene),
 ])
 const chase = createChaseCamera()
 
@@ -60,9 +61,10 @@ const sound = createSound(
   },
 )
 
-const laps = createLapTimer(START_GATE, CHECKPOINTS, loadBest())
-const lapHud = createLapHud()
-const ghost = createGhostRecorder(loadGhost())
+const race = createRace(START_GATE, CHECKPOINTS, loadRun())
+const raceHud = createRaceHud()
+// Bilen står stilla under nedräkningen och rullar ut efter mål.
+const HELD: CarInput = { throttle: false, brake: false, left: false, right: false, handbrake: true }
 const drivetrain = createDrivetrain()
 const tachometer = createTachometer(document.querySelector<HTMLCanvasElement>('#tachometer')!)
 
@@ -70,8 +72,7 @@ let snapCamera = true
 const readInput = createInput({
   reset: () => {
     car.reset()
-    laps.reset()
-    ghost.reset()
+    race.restart()
     view.snap()
     snapCamera = true
   },
@@ -97,35 +98,36 @@ renderer.setAnimationLoop((time) => {
   accumulator += dt
   const input = readInput()
   while (accumulator >= PHYSICS_STEP) {
-    car.update(input, PHYSICS_STEP)
+    car.update(race.state().phase === 'racing' ? input : HELD, PHYSICS_STEP)
     const from = car.body.translation()
     const velocity = car.body.linvel()
     world.step()
     barriers.apply(car.body, velocity, PHYSICS_STEP)
-    const event = laps.step(from, car.body.translation(), PHYSICS_STEP)
-    if (event === 'record') saveBest(laps.state().best!)
-    lapHud.show(event)
+
     const p = car.body.translation()
     const q = car.body.rotation()
-    const improved = ghost.record(event, laps.state(), [p.x, p.y, p.z, q.x, q.y, q.z, q.w])
-    if (improved) saveGhost(improved)
+    const event = race.step(from, p, [p.x, p.y, p.z, q.x, q.y, q.z, q.w], PHYSICS_STEP)
+    if (event === 'count') sound.beep(440, 0.25)
+    if (event === 'go') sound.beep(880, 0.6)
+    if (event === 'finished' && race.state().record) saveRun(race.state().best!)
+    raceHud.show(event, race.state())
     view.capture()
     accumulator -= PHYSICS_STEP
   }
 
   view.render(accumulator / PHYSICS_STEP)
   // Spöket ritas vid samma tidpunkt som bilen, ett delsteg efter fysiken.
-  const lap = laps.state()
-  const lapTime = lap.current - PHYSICS_STEP + accumulator
-  ghostView.render(ghost.best(), lap.running ? Math.max(lapTime, 0) : null)
+  const state = race.state()
+  const ghostTime = Math.max(state.time - PHYSICS_STEP + accumulator, 0)
+  ghostView.render(state.best, state.phase === 'racing' ? ghostTime : null)
   chase.update(view.group, dt, snapCamera)
   snapCamera = false
 
   sun.position.copy(view.group.position).add(sunOffset)
   sun.target.position.copy(view.group.position)
   const speed = car.forwardSpeed()
-  const engine = drivetrain(speed, input.throttle || input.brake, dt)
-  lapHud.update(laps.state(), CHECKPOINTS.length, dt)
+  const engine = drivetrain(speed, state.phase === 'countdown' || input.throttle || input.brake, dt)
+  raceHud.update(state, dt)
   tachometer.update(engine, speed, dt)
   sound.update({ speed, slip: car.slipSpeed(), throttle: input.throttle, engine })
   renderer.render(scene, chase.camera)

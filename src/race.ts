@@ -1,0 +1,130 @@
+// Loppets regler: nedräkning, varv, kontroller, mellantider och rekord.
+import { RACE } from './config.ts'
+import { MAX_RUN_SECONDS, type Pose, type Run, type Sample, SAMPLE_INTERVAL } from './ghost.ts'
+import type { Gate } from './track.ts'
+
+export interface Point {
+  x: number
+  z: number
+}
+
+export interface RaceState {
+  phase: 'countdown' | 'racing' | 'finished'
+  countdown: number // sekunder kvar
+  time: number
+  lap: number // 1 till RACE.laps
+  passed: number // passerade kontroller på det här varvet
+  delta: number | null // senaste mellantiden mot rekordet, negativt är snabbare
+  best: Run | null
+  record: boolean // det avslutade försöket blev rekord
+}
+
+export type RaceEvent = 'count' | 'go' | 'split' | 'missed' | 'finished' | null
+
+export interface Race {
+  state(): Readonly<RaceState>
+  /** Anropas efter varje fysiksteg med bilens läge före och efter. */
+  step(from: Point, to: Point, pose: Pose, dt: number): RaceEvent
+  restart(): void
+}
+
+/** Hur stor del av förflyttningen som skett när porten passeras framåt, annars null. */
+function crossing(gate: Gate, from: Point, to: Point): number | null {
+  const before = (from.x - gate.x) * gate.dx + (from.z - gate.z) * gate.dz
+  const after = (to.x - gate.x) * gate.dx + (to.z - gate.z) * gate.dz
+  if (before >= 0 || after < 0) return null
+  const fraction = before / (before - after)
+  const x = from.x + (to.x - from.x) * fraction - gate.x
+  const z = from.z + (to.z - from.z) * fraction - gate.z
+  return Math.abs(x * gate.dz - z * gate.dx) <= gate.halfWidth ? fraction : null
+}
+
+export function createRace(start: Gate, checkpoints: readonly Gate[], saved: Run | null = null): Race {
+  const fresh = (best: Run | null): RaceState => ({
+    phase: 'countdown',
+    countdown: RACE.countdownSeconds,
+    time: 0,
+    lap: 1,
+    passed: 0,
+    delta: null,
+    best,
+    record: false,
+  })
+  let state = fresh(saved)
+  let splits: number[] = []
+  let samples: Sample[] = []
+
+  function split(time: number): void {
+    const reference = state.best?.splits[splits.length]
+    splits.push(time)
+    state.delta = reference === undefined ? null : time - reference
+  }
+
+  function finish(time: number, pose: Pose): void {
+    state.phase = 'finished'
+    state.time = time
+    // Mållinjen passerades mitt i ett steg; inga mätpunkter får ligga efter sluttiden.
+    while (samples.length > 1 && samples.at(-1)![0] >= time) samples.pop()
+    samples.push([time, ...pose])
+    state.record = time <= MAX_RUN_SECONDS && (!state.best || time < state.best.time)
+    if (state.record) state.best = { time, splits, samples }
+  }
+
+  function count(pose: Pose, dt: number): RaceEvent {
+    const before = state.countdown
+    state.countdown -= dt
+    if (state.countdown <= 1e-9) {
+      state.phase = 'racing'
+      state.countdown = 0
+      samples = [[0, ...pose]]
+      return 'go'
+    }
+    return before === RACE.countdownSeconds || Math.ceil(state.countdown) < Math.ceil(before) ? 'count' : null
+  }
+
+  function step(from: Point, to: Point, pose: Pose, dt: number): RaceEvent {
+    if (state.phase === 'countdown') return count(pose, dt)
+    if (state.phase === 'finished') return null
+
+    const previous = state.time
+    state.time += dt
+    if (state.time - samples.at(-1)![0] >= SAMPLE_INTERVAL && state.time <= MAX_RUN_SECONDS) {
+      samples.push([state.time, ...pose])
+    }
+
+    const next = checkpoints[state.passed]
+    if (next && crossing(next, from, to) !== null) {
+      state.passed++
+      split(state.time)
+      return 'split'
+    }
+
+    const atLine = crossing(start, from, to)
+    // Utan passerade kontroller är det själva starten (eller en vändning vid linjen).
+    if (atLine === null || state.passed === 0) return null
+    if (state.passed < checkpoints.length) {
+      // Varvet körs om; mellantiderna för det strykes.
+      splits.length -= state.passed
+      state.passed = 0
+      state.delta = null
+      return 'missed'
+    }
+    const time = previous + dt * atLine
+    split(time)
+    state.passed = 0
+    if (state.lap === RACE.laps) {
+      finish(time, pose)
+      return 'finished'
+    }
+    state.lap++
+    return 'split'
+  }
+
+  function restart(): void {
+    state = fresh(state.best)
+    splits = []
+    samples = []
+  }
+
+  return { state: () => state, step, restart }
+}

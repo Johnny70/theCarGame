@@ -1,5 +1,6 @@
 import RAPIER from '@dimforge/rapier3d-compat'
 import { CAR, CAR_SCALE, GRAVITY } from './config.ts'
+import { START_POSITION } from './track.ts'
 
 export interface CarInput {
   throttle: boolean
@@ -35,7 +36,7 @@ export interface Car {
 export function createCar(world: RAPIER.World, isDrivable?: (collider: RAPIER.Collider) => boolean): Car {
   const body = world.createRigidBody(
     RAPIER.RigidBodyDesc.dynamic()
-      .setTranslation(0, 0.5, 0)
+      .setTranslation(START_POSITION.x, START_POSITION.y, START_POSITION.z)
       // Massan sätts för hand för att få en låg tyngdpunkt så bilen inte välter.
       .setAdditionalMassProperties(
         CAR.mass,
@@ -157,7 +158,7 @@ export function createCar(world: RAPIER.World, isDrivable?: (collider: RAPIER.Co
 
   function reset(): void {
     steering = 0
-    body.setTranslation({ x: 0, y: 0.5, z: 0 }, true)
+    body.setTranslation(START_POSITION, true)
     body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true)
     body.setLinvel({ x: 0, y: 0, z: 0 }, true)
     body.setAngvel({ x: 0, y: 0, z: 0 }, true)
