@@ -2,6 +2,8 @@ import RAPIER from '@dimforge/rapier3d-compat'
 import * as THREE from 'three'
 import { ROAD_SCALE } from './config.ts'
 import { centered, loadModel } from './models.ts'
+import { createSurfacer } from './surfaces.ts'
+import { textureTreeCrown } from './treeCrown.ts'
 import {
   BACK_STRAIGHT_X,
   ROAD_WIDTH,
@@ -47,7 +49,7 @@ export async function createScenery(scene: THREE.Scene, world: RAPIER.World): Pr
 
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(1000, 1000),
-    new THREE.MeshStandardMaterial({ color: 0x6fbf73 }),
+    new THREE.MeshStandardMaterial({ color: 0x6fbf73, name: 'grass' }),
   )
   ground.rotation.x = -Math.PI / 2
   ground.position.y = GROUND_Y
@@ -57,6 +59,11 @@ export async function createScenery(scene: THREE.Scene, world: RAPIER.World): Pr
   const [straight, corner, start, tree] = await Promise.all(
     ['roadStraight', 'roadCornerLarger', 'roadStart', 'treeLarge'].map(async (n) => centered(await loadModel(n))),
   )
+
+  const surface = createSurfacer()
+  for (const model of [ground, straight, corner, start]) surface(model)
+
+  textureTreeCrown(tree, TREE_SCALE)
 
   const place = (model: THREE.Object3D, x: number, y: number, z: number, scale = ROAD_SCALE, turn = 0) => {
     const copy = model.clone()

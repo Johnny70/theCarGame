@@ -55,8 +55,21 @@ export const BARRIER = {
 
 export const RACE = {
   laps: 3,
-  countdownSeconds: 3,
+  countdownSeconds: 3, // snabb omstart med R
+  introCountdownSeconds: 5, // start från menyn, medan kameran snurrar runt bilen
   startSetback: 4, // meter bakom startlinjen
 }
 
 export const MEDALS = { gold: 38, silver: 41, bronze: 47 } // sekunder för tre varv
+
+export const CAMERA = {
+  distance: 8, // bakom bilen under körning
+  height: 3.5,
+  lookAhead: 4,
+  settleSeconds: 0.8, // så länge står kameran stilla bakom bilen före "kör"
+  menuDistance: 6,
+  menuHeight: 2,
+  menuTurnSpeed: 0.25, // radianer per sekund runt bilen i menyn
+  introDistance: 5, // närmast, halvvägs runt
+  introHeight: 2,
+}

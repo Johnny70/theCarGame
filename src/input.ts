@@ -12,6 +12,7 @@ interface Actions {
   reset(): void
   toggleSound(): void
   nextEngine(): void
+  toggleMenu(): void
 }
 
 export function createInput(actions: Actions): () => CarInput {
@@ -21,6 +22,7 @@ export function createInput(actions: Actions): () => CarInput {
     if (e.code === 'KeyR' && !e.repeat) actions.reset()
     if (e.code === 'KeyM' && !e.repeat) actions.toggleSound()
     if (e.code === 'KeyN' && !e.repeat) actions.nextEngine()
+    if (e.code === 'Escape' && !e.repeat) actions.toggleMenu()
     pressed.add(e.code)
   })
   addEventListener('keyup', (e) => pressed.delete(e.code))

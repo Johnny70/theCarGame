@@ -148,5 +148,87 @@
     ],
     "outcome": "klart",
     "note": "npm test 23/23 och bygge gick igenom; en bugg i sista mätpunkten hittades av test och rättades. Nedräkning och körning kontrollerade i headless Chrome. Målskärmen är inte sedd i webbläsaren. Incheckad efter användarens provkörning."
+  },
+  {
+    "ts": "2026-12-26T19:19:33+01:00",
+    "task": "Egenritade texturer på asfalt och gräs",
+    "files": [
+      "src/surfaces.ts",
+      "src/scenery.ts"
+    ],
+    "outcome": "klart",
+    "note": "npm test 23/23 och bygge gick igenom, körvyn kontrollerad i headless Chrome. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-26T19:22:36+01:00",
+    "task": "Blank lack, metallfälgar och speglande glas på spelarbilen",
+    "files": [
+      "src/carPaint.ts",
+      "src/carView.ts",
+      "src/main.ts"
+    ],
+    "outcome": "klart",
+    "note": "npm test och bygge gick igenom, närbild före/efter renderad i headless Chrome. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-26T19:31:25+01:00",
+    "task": "Lövtextur på trädkronorna",
+    "files": [
+      "public/textures/treeCrown.jpg",
+      "src/treeCrown.ts",
+      "src/scenery.ts"
+    ],
+    "outcome": "klart",
+    "note": "Bilden flyttades från textures/ till public/textures/. npm test 23/23 och bygge gick igenom, vyn kontrollerad i headless Chrome. Bildens källa och licens är inte noterade. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-26T19:34:56+01:00",
+    "task": "Reklamdekaler på bakvinge och sidolådor, utbytbara via public/textures/sponsor.png",
+    "files": [
+      "src/sponsor.ts",
+      "src/carView.ts"
+    ],
+    "outcome": "klart",
+    "note": "npm test 23/23 och bygge gick igenom, närbild kontrollerad med platshållaren. Egen bild inte provad. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-26T19:36:52+01:00",
+    "task": "Kameraintro som går ett varv runt bilen före första nedräkningen",
+    "files": [
+      "src/cameraPose.ts",
+      "src/chaseCamera.ts",
+      "src/main.ts",
+      "src/config.ts",
+      "src/style.css",
+      "tests/cameraPose.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "npm test 25/25 och bygge gick igenom. Intro och överhoppning med tangent kontrollerade i headless Chrome. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-26T19:38:48+01:00",
+    "task": "Startmeny med paus, och kameravarv synkat med en femsekunders nedräkning",
+    "files": [
+      "src/menu.ts",
+      "src/main.ts",
+      "src/cameraPose.ts",
+      "src/race.ts",
+      "src/input.ts",
+      "src/config.ts",
+      "index.html",
+      "src/style.css",
+      "tests/"
+    ],
+    "outcome": "klart",
+    "note": "npm test 27/27 och bygge gick igenom. Meny, start, paus och återgång kontrollerade i headless Chrome. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-26T19:42:23+01:00",
+    "task": "Sponsornamn: TURBOÄLGEN på vingen, SLADD & CO på sidorna",
+    "files": [
+      "src/sponsor.ts"
+    ],
+    "outcome": "klart",
+    "note": "npm test 27/27 och bygge gick igenom, närbild kontrollerad. Inte incheckad."
   }
 ]

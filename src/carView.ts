@@ -1,7 +1,9 @@
 import * as THREE from 'three'
 import { type Car, WHEEL_NAMES } from './car.ts'
+import { paintCar } from './carPaint.ts'
 import { CAR_SCALE } from './config.ts'
 import { loadModel } from './models.ts'
+import { addSponsorDecals } from './sponsor.ts'
 
 export interface CarView {
   group: THREE.Group
@@ -10,9 +12,15 @@ export interface CarView {
   render(alpha: number): void
 }
 
-export async function createCarView(scene: THREE.Scene, car: Car): Promise<CarView> {
+export async function createCarView(
+  scene: THREE.Scene,
+  car: Car,
+  renderer: THREE.WebGLRenderer,
+): Promise<CarView> {
   const model = await loadModel('raceCarRed')
   model.scale.setScalar(CAR_SCALE)
+  paintCar(model, renderer)
+  addSponsorDecals(model)
   const group = new THREE.Group()
   group.add(model)
   scene.add(group)

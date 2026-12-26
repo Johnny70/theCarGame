@@ -11,6 +11,7 @@ export interface Point {
 export interface RaceState {
   phase: 'countdown' | 'racing' | 'finished'
   countdown: number // sekunder kvar
+  countdownTotal: number
   time: number
   lap: number // 1 till RACE.laps
   passed: number // passerade kontroller på det här varvet
@@ -25,7 +26,8 @@ export interface Race {
   state(): Readonly<RaceState>
   /** Anropas efter varje fysiksteg med bilens läge före och efter. */
   step(from: Point, to: Point, pose: Pose, dt: number): RaceEvent
-  restart(): void
+  /** Börjar om med en ny nedräkning. */
+  restart(countdownSeconds?: number): void
 }
 
 /** Hur stor del av förflyttningen som skett när porten passeras framåt, annars null. */
@@ -40,9 +42,10 @@ function crossing(gate: Gate, from: Point, to: Point): number | null {
 }
 
 export function createRace(start: Gate, checkpoints: readonly Gate[], saved: Run | null = null): Race {
-  const fresh = (best: Run | null): RaceState => ({
+  const fresh = (best: Run | null, seconds: number = RACE.countdownSeconds): RaceState => ({
     phase: 'countdown',
-    countdown: RACE.countdownSeconds,
+    countdown: seconds,
+    countdownTotal: seconds,
     time: 0,
     lap: 1,
     passed: 0,
@@ -79,7 +82,7 @@ export function createRace(start: Gate, checkpoints: readonly Gate[], saved: Run
       samples = [[0, ...pose]]
       return 'go'
     }
-    return before === RACE.countdownSeconds || Math.ceil(state.countdown) < Math.ceil(before) ? 'count' : null
+    return before === state.countdownTotal || Math.ceil(state.countdown) < Math.ceil(before) ? 'count' : null
   }
 
   function step(from: Point, to: Point, pose: Pose, dt: number): RaceEvent {
@@ -120,8 +123,8 @@ export function createRace(start: Gate, checkpoints: readonly Gate[], saved: Run
     return 'split'
   }
 
-  function restart(): void {
-    state = fresh(state.best)
+  function restart(countdownSeconds?: number): void {
+    state = fresh(state.best, countdownSeconds)
     splits = []
     samples = []
   }

@@ -3,13 +3,15 @@ import * as THREE from 'three'
 import { createBarriers } from './barriers.ts'
 import { createBarrierView } from './barrierView.ts'
 import { type CarInput, createCar } from './car.ts'
+import { countdownPose, menuPose } from './cameraPose.ts'
 import { createCarView } from './carView.ts'
 import { createCheckpointView } from './checkpointView.ts'
 import { createChaseCamera } from './chaseCamera.ts'
-import { GRAVITY, PHYSICS_STEP } from './config.ts'
+import { GRAVITY, PHYSICS_STEP, RACE } from './config.ts'
 import { createDrivetrain } from './drivetrain.ts'
 import { createGhostView } from './ghostView.ts'
 import { createInput } from './input.ts'
+import { createMenu } from './menu.ts'
 import { createRace } from './race.ts'
 import { createRaceHud } from './raceHud.ts'
 import { loadRun, saveRun } from './records.ts'
@@ -42,7 +44,7 @@ scene.add(sun, sun.target, new THREE.HemisphereLight(0xffffff, 0x557755, 1.5))
 const barriers = createBarriers(world)
 const car = createCar(world, (collider) => !barriers.isBarrier(collider))
 const [view, ghostView] = await Promise.all([
-  createCarView(scene, car),
+  createCarView(scene, car, renderer),
   createGhostView(scene),
   createScenery(scene, world),
   createBarrierView(scene),
@@ -50,14 +52,14 @@ const [view, ghostView] = await Promise.all([
 ])
 const chase = createChaseCamera()
 
-const soundHint = document.querySelector('#sound-hint')!
-const engineHint = document.querySelector('#engine-hint')!
+const soundButton = document.querySelector('#menu-sound')!
+const engineButton = document.querySelector('#menu-engine')!
 const sound = createSound(
   (muted) => {
-    soundHint.textContent = muted ? 'M: ljud på' : 'M: ljud av'
+    soundButton.textContent = muted ? 'Ljud: av (M)' : 'Ljud: på (M)'
   },
   (name) => {
-    engineHint.textContent = `N: byt motor (${name})`
+    engineButton.textContent = `Motor: ${name} (N)`
   },
 )
 
@@ -69,16 +71,47 @@ const drivetrain = createDrivetrain()
 const tachometer = createTachometer(document.querySelector<HTMLCanvasElement>('#tachometer')!)
 
 let snapCamera = true
-const readInput = createInput({
-  reset: () => {
-    car.reset()
-    race.restart()
-    view.snap()
-    snapCamera = true
+function placeAtStart(countdownSeconds?: number): void {
+  car.reset()
+  race.restart(countdownSeconds)
+  view.snap()
+  snapCamera = true
+}
+
+// Kameraturen runt bilen hör till starter från menyn; R ska gå fort.
+let showIntro = false
+let started = false // ett lopp finns att fortsätta
+let menuSeconds = 0
+
+const menu = createMenu({
+  start: () => {
+    placeAtStart(RACE.introCountdownSeconds)
+    showIntro = true
+    started = true
+    menu.close()
   },
+  resume: () => menu.close(),
   toggleSound: sound.toggleMute,
   nextEngine: sound.nextEngine,
 })
+const openMenu = (): void => {
+  menu.open(race.state().best?.time ?? null, started && race.state().phase !== 'finished')
+}
+
+const readInput = createInput({
+  reset: () => {
+    if (menu.isOpen()) return
+    placeAtStart()
+    showIntro = false
+  },
+  toggleSound: sound.toggleMute,
+  nextEngine: sound.nextEngine,
+  toggleMenu: () => {
+    if (!menu.isOpen()) openMenu()
+    else if (started) menu.close()
+  },
+})
+openMenu()
 
 addEventListener('resize', () => {
   chase.camera.aspect = innerWidth / innerHeight
@@ -95,7 +128,10 @@ renderer.setAnimationLoop((time) => {
   const dt = Math.min(timer.getDelta(), 0.1)
 
   // Fast tidssteg: samma körning oavsett bildfrekvens.
-  accumulator += dt
+  const paused = menu.isOpen()
+  accumulator = paused ? 0 : accumulator + dt
+  menuSeconds += dt
+  document.body.classList.toggle('menu-open', paused)
   const input = readInput()
   while (accumulator >= PHYSICS_STEP) {
     car.update(race.state().phase === 'racing' ? input : HELD, PHYSICS_STEP)
@@ -120,15 +156,24 @@ renderer.setAnimationLoop((time) => {
   const state = race.state()
   const ghostTime = Math.max(state.time - PHYSICS_STEP + accumulator, 0)
   ghostView.render(state.best, state.phase === 'racing' ? ghostTime : null)
-  chase.update(view.group, dt, snapCamera)
+  let pose
+  if (paused) pose = menuPose(menuSeconds)
+  else if (showIntro && state.phase === 'countdown') pose = countdownPose(state.countdownTotal, state.countdown)
+  chase.update(view.group, dt, snapCamera, pose)
   snapCamera = false
 
   sun.position.copy(view.group.position).add(sunOffset)
   sun.target.position.copy(view.group.position)
   const speed = car.forwardSpeed()
   const engine = drivetrain(speed, state.phase === 'countdown' || input.throttle || input.brake, dt)
+  if (paused) Object.assign(engine, { running: false, rpm: 0 })
   raceHud.update(state, dt)
   tachometer.update(engine, speed, dt)
-  sound.update({ speed, slip: car.slipSpeed(), throttle: input.throttle, engine })
+  sound.update({
+    speed: paused ? 0 : speed,
+    slip: paused ? 0 : car.slipSpeed(),
+    throttle: input.throttle,
+    engine,
+  })
   renderer.render(scene, chase.camera)
 })

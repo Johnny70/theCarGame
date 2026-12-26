@@ -9,7 +9,7 @@
   <body>
     <div id="app"></div>
     <div id="hud">
-      <div>WASD / pilar: kör · Mellanslag: handbroms · R: börja om · <span id="sound-hint">M: ljud av</span> · <span id="engine-hint">N: byt motor (V10)</span></div>
+      <div>Esc: meny · R: börja om</div>
       <canvas id="tachometer" aria-label="Varvräknare"></canvas>
     </div>
     <div id="race">
@@ -28,7 +28,18 @@
       <div id="result-medal"></div>
       <div id="result-time"></div>
       <div id="result-record"></div>
-      <p>Tryck R för att köra igen</p>
+      <p>R: kör igen · Esc: meny</p>
+    </div>
+    <div id="menu" hidden>
+      <h1>theCarGame</h1>
+      <p>Ovalen · tre varv</p>
+      <p id="menu-best"></p>
+      <ul id="menu-medals"></ul>
+      <button id="menu-resume" type="button" hidden>Fortsätt</button>
+      <button id="menu-start" type="button">Kör</button>
+      <button id="menu-sound" type="button">Ljud: på (M)</button>
+      <button id="menu-engine" type="button">Motor: V10 (N)</button>
+      <p class="keys">WASD eller pilar: kör · Mellanslag: handbroms<br />R: börja om · Esc: meny</p>
     </div>
     <script type="module" src="/src/boot.ts"></script>
   </body>

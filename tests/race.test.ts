@@ -100,3 +100,13 @@ test('rekordet kan sparas, läsas och spelas upp; trasig data ignoreras', (t) =>
     assert.equal(parseRun(bad), null, String(bad))
   }
 })
+
+test('start från menyn kan ha en längre nedräkning', () => {
+  const race = createRace(START_GATE, CHECKPOINTS)
+  race.restart(5)
+  let tones = 0
+  for (let i = 0; i < 600 && race.state().phase === 'countdown'; i++) {
+    if (race.step({ x: 0, z: 0 }, { x: 0, z: 0 }, POSE, 1 / 60) === 'count') tones++
+  }
+  assert.equal(tones, 5)
+})
