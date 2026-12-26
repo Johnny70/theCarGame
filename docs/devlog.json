@@ -85,5 +85,19 @@
     ],
     "outcome": "klart",
     "note": "npm test 18/18 (inkl. autopilotvarv) och bygge gick igenom. Spelvy och toppvy kontrollerade i headless Chrome."
+  },
+  {
+    "ts": "2026-12-26T19:05:25+01:00",
+    "task": "Första commit (e3fcfda) och spökbil från snabbaste varvet",
+    "files": [
+      ".gitignore",
+      "src/ghost.ts",
+      "src/ghostView.ts",
+      "src/records.ts",
+      "src/main.ts",
+      "tests/ghost.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "npm test 22/22 och bygge gick igenom. Spöket syns i headless Chrome med testdata. Spökbilen checkades in när användaren gav klartecken till sargarna."
   }
 ]

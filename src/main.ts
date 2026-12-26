@@ -5,10 +5,12 @@ import { createCarView } from './carView.ts'
 import { createChaseCamera } from './chaseCamera.ts'
 import { GRAVITY, PHYSICS_STEP } from './config.ts'
 import { createDrivetrain } from './drivetrain.ts'
+import { createGhostRecorder } from './ghost.ts'
+import { createGhostView } from './ghostView.ts'
 import { createInput } from './input.ts'
 import { createLapHud } from './lapHud.ts'
 import { createLapTimer } from './lapTimer.ts'
-import { loadBest, saveBest } from './records.ts'
+import { loadBest, loadGhost, saveBest, saveGhost } from './records.ts'
 import { createScenery } from './scenery.ts'
 import { createSound } from './sound.ts'
 import { createTachometer } from './tachometer.ts'
@@ -36,7 +38,11 @@ Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, f
 scene.add(sun, sun.target, new THREE.HemisphereLight(0xffffff, 0x557755, 1.5))
 
 const car = createCar(world)
-const [view] = await Promise.all([createCarView(scene, car), createScenery(scene, world)])
+const [view, ghostView] = await Promise.all([
+  createCarView(scene, car),
+  createGhostView(scene),
+  createScenery(scene, world),
+])
 const chase = createChaseCamera()
 
 const soundHint = document.querySelector('#sound-hint')!
@@ -52,6 +58,7 @@ const sound = createSound(
 
 const laps = createLapTimer(START_GATE, CHECKPOINTS, loadBest())
 const lapHud = createLapHud()
+const ghost = createGhostRecorder(loadGhost())
 const drivetrain = createDrivetrain()
 const tachometer = createTachometer(document.querySelector<HTMLCanvasElement>('#tachometer')!)
 
@@ -60,6 +67,7 @@ const readInput = createInput({
   reset: () => {
     car.reset()
     laps.reset()
+    ghost.reset()
     view.snap()
     snapCamera = true
   },
@@ -91,11 +99,19 @@ renderer.setAnimationLoop((time) => {
     const event = laps.step(from, car.body.translation(), PHYSICS_STEP)
     if (event === 'record') saveBest(laps.state().best!)
     lapHud.show(event)
+    const p = car.body.translation()
+    const q = car.body.rotation()
+    const improved = ghost.record(event, laps.state(), [p.x, p.y, p.z, q.x, q.y, q.z, q.w])
+    if (improved) saveGhost(improved)
     view.capture()
     accumulator -= PHYSICS_STEP
   }
 
   view.render(accumulator / PHYSICS_STEP)
+  // Spöket ritas vid samma tidpunkt som bilen, ett delsteg efter fysiken.
+  const lap = laps.state()
+  const lapTime = lap.current - PHYSICS_STEP + accumulator
+  ghostView.render(ghost.best(), lap.running ? Math.max(lapTime, 0) : null)
   chase.update(view.group, dt, snapCamera)
   snapCamera = false
 
