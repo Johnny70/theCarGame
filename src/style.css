@@ -1,0 +1,62 @@
+body {
+  margin: 0;
+  overflow: hidden;
+  font-family: system-ui, sans-serif;
+  color: #fff;
+  text-shadow: 0 1px 3px #000a;
+}
+
+#hud {
+  position: fixed;
+  inset: auto 24px 16px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+#tachometer {
+  width: 240px;
+  height: 240px;
+  text-shadow: none;
+}
+
+#laps {
+  position: fixed;
+  top: 16px;
+  left: 24px;
+  min-width: 220px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: #10141cbb;
+  font-variant-numeric: tabular-nums;
+}
+
+#lap-current {
+  font-size: 42px;
+  font-style: italic;
+  font-weight: 700;
+}
+
+#laps dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+  gap: 2px 16px;
+  margin: 4px 0 8px;
+}
+
+#laps dd {
+  margin: 0;
+  text-align: right;
+}
+
+#lap-status {
+  color: #ffd60a;
+}
+
+#boot-error {
+  position: fixed;
+  inset: 40% 0 auto;
+  text-align: center;
+  font-size: 24px;
+}

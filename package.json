@@ -1,0 +1,25 @@
+{
+  "name": "thecargame",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && tsc -p tests && vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/three": "^0.188.0",
+    "@vitejs/devtools": "^0.9.2",
+    "@vitejs/devtools-rolldown": "^0.9.2",
+    "@vitejs/devtools-vite": "^0.9.2",
+    "typescript": "~7.1.2",
+    "vite": "^8.4.5"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "three": "^0.188.0"
+  }
+}

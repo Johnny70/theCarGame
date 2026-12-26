@@ -1,0 +1,125 @@
+import { CAR, SOUND } from './config.ts'
+import type { EngineState } from './drivetrain.ts'
+import { createEngineVoices } from './engines.ts'
+import { loadLoop } from './loadLoop.ts'
+import { skidAmount } from './soundModel.ts'
+
+export interface SoundState {
+  speed: number
+  slip: number
+  throttle: boolean
+  engine: EngineState
+}
+
+export interface Sound {
+  update(state: SoundState): void
+  toggleMute(): void
+  nextEngine(): void
+}
+
+const SMOOTHING = 0.05 // sekunder; döljer hack mellan bildrutorna
+
+function createGraph(context: AudioContext) {
+  const master = context.createGain()
+  master.connect(context.destination)
+
+  function createChannel(): GainNode {
+    const gain = context.createGain()
+    gain.gain.value = 0
+    gain.connect(master)
+    return gain
+  }
+
+  const engine = createChannel()
+  const skid = createChannel()
+  const wind = createChannel()
+
+  // Vinden är filtrerat brus och behöver ingen ljudfil.
+  const buffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate)
+  const samples = buffer.getChannelData(0)
+  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
+  const noise = context.createBufferSource()
+  noise.buffer = buffer
+  noise.loop = true
+  const windFilter = context.createBiquadFilter()
+  windFilter.type = 'lowpass'
+  windFilter.frequency.value = 500
+  noise.connect(windFilter).connect(wind)
+  noise.start()
+
+  const graph = {
+    master,
+    engine,
+    skid,
+    wind,
+    voices: createEngineVoices(context),
+  }
+  for (const voice of graph.voices) voice.output.connect(engine)
+
+  loadLoop(context, 'skid.ogg', skid).catch((error) => console.error('Kunde inte ladda däckljudet', error))
+
+  return graph
+}
+
+/**
+ * Ljudfilerna finns i public/audio. Webbläsaren tillåter ljud först efter en tangent-
+ * eller musnedtryckning, så ljudet startar vid den första.
+ */
+export function createSound(
+  onMuteChange: (muted: boolean) => void,
+  onEngineChange: (name: string) => void,
+): Sound {
+  let selected = 0
+  let context: AudioContext | undefined
+  let graph: ReturnType<typeof createGraph> | undefined
+  let muted = false
+
+  const start = (): void => {
+    if (!context) {
+      context = new AudioContext()
+      graph = createGraph(context)
+      graph.master.gain.value = muted ? 0 : SOUND.volume
+    }
+    if (context.state === 'suspended' && !document.hidden) {
+      context.resume().catch((error) => console.error('Kunde inte starta ljudet', error))
+    }
+  }
+  addEventListener('keydown', start)
+  addEventListener('pointerdown', start)
+
+  // Tyst när fliken inte syns.
+  document.addEventListener('visibilitychange', () => {
+    if (!context) return
+    const change = document.hidden ? context.suspend() : context.resume()
+    change.catch((error) => console.error('Kunde inte pausa eller återuppta ljudet', error))
+  })
+
+  function update({ speed, slip, throttle, engine }: SoundState): void {
+    if (!context || !graph) return
+    const now = context.currentTime
+    const set = (param: AudioParam, value: number) => param.setTargetAtTime(value, now, SMOOTHING)
+
+    graph.voices.forEach((voice, i) => {
+      set(voice.output.gain, i === selected ? 1 : 0)
+      voice.update(engine.rpm, throttle, now)
+    })
+    const engineVolume = throttle ? SOUND.engineThrottleVolume : SOUND.engineIdleVolume
+    set(graph.engine.gain, engine.running ? engineVolume : 0)
+    set(graph.skid.gain, skidAmount(slip) * SOUND.skidVolume)
+    set(graph.wind.gain, Math.min(Math.abs(speed) / CAR.topSpeed, 1) ** 2 * SOUND.windVolume)
+  }
+
+  function toggleMute(): void {
+    muted = !muted
+    if (graph) graph.master.gain.value = muted ? 0 : SOUND.volume
+    onMuteChange(muted)
+  }
+
+  function nextEngine(): void {
+    if (!graph) return
+    selected = (selected + 1) % graph.voices.length
+    onEngineChange(graph.voices[selected].name)
+  }
+
+  return { update, toggleMute, nextEngine }
+}

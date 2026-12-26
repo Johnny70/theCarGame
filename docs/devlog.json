@@ -1,0 +1,89 @@
+[
+  {
+    "ts": "2026-12-26T18:52:57+01:00",
+    "task": "Steg 0-1: körbar bil på provbana (loggad i efterhand)",
+    "files": [
+      "src/",
+      "index.html",
+      "public/models/",
+      "package.json"
+    ],
+    "outcome": "klart",
+    "note": "Bygge, simulerad körning och skärmbild kontrollerade. Vägen är bara grafik, träd och koner saknar kollision."
+  },
+  {
+    "ts": "2026-12-26T18:52:57+01:00",
+    "task": "Ljud (motor, däck, vind) och anpassning till CLAUDE.md",
+    "files": [
+      "src/sound.ts",
+      "src/soundModel.ts",
+      "src/boot.ts",
+      "src/",
+      "tests/",
+      "index.html",
+      "package.json",
+      "package-lock.json"
+    ],
+    "outcome": "klart",
+    "note": "npm test 9/9 och npm run build gick igenom. Körning och ljudnivå provade i headless Chrome. Hur ljudet låter är inte bedömt."
+  },
+  {
+    "ts": "2026-12-26T18:54:35+01:00",
+    "task": "Inspelade motor- och däckljud i stället för syntljud",
+    "files": [
+      "public/audio/",
+      "src/sound.ts",
+      "src/config.ts"
+    ],
+    "outcome": "klart",
+    "note": "npm test 9/9 och bygge gick igenom. Körning i headless Chrome utan fel, före höjningen av huvudvolymen till 0.6. Hur det låter är inte bedömt."
+  },
+  {
+    "ts": "2026-12-26T18:57:00+01:00",
+    "task": "Tre valbara motorljud (V10, V8, inspelad) med tangent N, sex växlar",
+    "files": [
+      "src/engines.ts",
+      "src/loadLoop.ts",
+      "src/sound.ts",
+      "src/config.ts",
+      "src/input.ts",
+      "src/main.ts",
+      "index.html",
+      "public/audio/"
+    ],
+    "outcome": "klart",
+    "note": "npm test 9/9 och bygge gick igenom. Alla tre renderades utan fel i headless Chrome. Lyssningstest återstår."
+  },
+  {
+    "ts": "2026-12-26T18:58:41+01:00",
+    "task": "Start/stopp: motorljudet stängs av vid stillastående",
+    "files": [
+      "src/sound.ts",
+      "src/soundModel.ts",
+      "src/config.ts",
+      "src/main.ts",
+      "tests/soundModel.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "npm test 10/10, bygge och ljudnivåmätning i headless Chrome."
+  },
+  {
+    "ts": "2026-12-26T19:02:38+01:00",
+    "task": "Ovalbana, tidtagning med startlinje och kontroller, varvräknare; konerna borttagna",
+    "files": [
+      "src/track.ts",
+      "src/scenery.ts",
+      "src/lapTimer.ts",
+      "src/lapHud.ts",
+      "src/records.ts",
+      "src/formatTime.ts",
+      "src/drivetrain.ts",
+      "src/tachometer.ts",
+      "src/",
+      "tests/",
+      "index.html"
+    ],
+    "outcome": "klart",
+    "note": "npm test 18/18 (inkl. autopilotvarv) och bygge gick igenom. Spelvy och toppvy kontrollerade i headless Chrome."
+  }
+]

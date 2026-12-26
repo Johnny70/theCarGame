@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>theCarGame</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="hud">
+      <div>WASD / pilar: kör · Mellanslag: handbroms · R: börja om · <span id="sound-hint">M: ljud av</span> · <span id="engine-hint">N: byt motor (V10)</span></div>
+      <canvas id="tachometer" aria-label="Varvräknare"></canvas>
+    </div>
+    <div id="laps">
+      <div id="lap-current">0:00.00</div>
+      <dl>
+        <dt>Förra</dt>
+        <dd id="lap-last"></dd>
+        <dt>Bästa</dt>
+        <dd id="lap-best"></dd>
+      </dl>
+      <div id="lap-status"></div>
+    </div>
+    <script type="module" src="/src/boot.ts"></script>
+  </body>
+</html>
