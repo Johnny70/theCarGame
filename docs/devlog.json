@@ -614,5 +614,15 @@
     ],
     "outcome": "klart",
     "note": "Bilens id sparas med rekordet; spöket ritas med den bilens färger, halvgenomskinligt. Äldre rekord visas som vald bil. npm test 68/68 och bygge körda, sett i headless Chrome med ett påhittat rekord. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T13:35:27+01:00",
+    "task": "Publicering på GitHub",
+    "files": [
+      ".gitignore",
+      "docs/devlog.json"
+    ],
+    "outcome": "förberett",
+    "note": "CLAUDE.md borttagen ur hela git-historiken och ignorerad. npm test 68/68 och bygge körda före incheckningen."
   }
 ]

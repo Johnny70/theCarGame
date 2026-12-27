@@ -25,3 +25,6 @@ dist-ssr
 
 # Kenneys originalpaket; modellerna spelet använder ligger i public/models
 kenney/
+
+# Lokala instruktioner till Claude Code, inte en del av det publika projektet
+CLAUDE.md
