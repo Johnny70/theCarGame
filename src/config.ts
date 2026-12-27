@@ -88,8 +88,8 @@ export const ENGINE_FX = {
 }
 export const SOUND = {
   volume: 0.6,
-  engineVolume: 1.6, // med gas
-  engineCoastVolume: 0.8, // tomgång och släppt gas
+  engineVolume: 0.75, // med gas
+  engineCoastVolume: 0.38, // tomgång och släppt gas
   skidVolume: 0.6,
   windVolume: 0.3,
   skidStart: 3, // m/s sidledes innan däcken börjar skrika

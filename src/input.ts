@@ -11,6 +11,9 @@ const BINDINGS = {
 }
 
 interface Actions {
+  /** Sant medan startskärmen visas. */
+  splashVisible(): boolean
+  closeSplash(): void
   reset(): void
   toggleSound(): void
   toggleMenu(): void
@@ -46,6 +49,13 @@ export function createInput(actions: Actions): () => CarInput {
       // Bara nya tryck räknas, så att en hållen knapp inte upprepas.
       const tapped = (name: 'restart' | 'menu' | 'select' | 'back' | 'up' | 'down' | 'left' | 'right' | 'lab' | 'compare'): boolean =>
         state[name] && !previous?.[name]
+      if (actions.splashVisible()) {
+        const any = (['select', 'back', 'menu', 'restart', 'lab', 'compare', 'up', 'down', 'left', 'right'] as const).some(tapped)
+        // Trycket går åt till att stänga startskärmen.
+        if (any || state.throttle > 0.5 || state.brake > 0.5) actions.closeSplash()
+        previous = state
+        return state
+      }
       if (tapped('lab')) actions.toggleLab()
       if (tapped('compare')) actions.compareLab()
       if (tapped('menu')) actions.toggleMenu()

@@ -22,6 +22,7 @@ import { createStage } from './stage.ts'
 import { createStartBoost } from './startBoost.ts'
 import { createSkidMarks } from './skidMarks.ts'
 import { createSparks } from './sparks.ts'
+import { createSplash } from './splash.ts'
 import { createSmoke } from './smoke.ts'
 import { createWarmup } from './warmup.ts'
 import { createWarmupView } from './warmupView.ts'
@@ -216,8 +217,13 @@ function restart(): void {
 }
 
 const readInput = createInput({
+  splashVisible: () => splash.visible(),
+  closeSplash: () => splash.close(),
   reset: restart,
-  toggleSound: sound.toggleMute,
+  // "Valfri tangent" på startskärmen får inte råka stänga av ljudet.
+  toggleSound: () => {
+    if (!splash.visible()) sound.toggleMute()
+  },
   isMenuOpen: () => menu.isOpen(),
   menuMove: (direction) => menu.move(direction),
   menuSelect: () => menu.select(),
@@ -229,6 +235,9 @@ const readInput = createInput({
   },
 })
 openMenu()
+// Ingen knapp är markerad bakom startskärmen; menyn öppnas på nytt när den försvinner.
+;(document.activeElement as HTMLElement).blur()
+const splash = createSplash(document.querySelector<HTMLElement>('#splash')!, openMenu)
 
 addEventListener('resize', () => {
   chase.camera.aspect = innerWidth / innerHeight

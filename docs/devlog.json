@@ -968,5 +968,28 @@
     ],
     "outcome": "klart",
     "note": "npm test (101) och bygge körda. Sladd, mätare och gnistor sedda i headless Chrome (gnistorna med tillfälligt sänkt första turbosteg). Körkänsla och handkontroll inte provade. Rekord delas mellan lägena. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T22:48:39+01:00",
+    "task": "Startskärm med användarens splashbild",
+    "files": [
+      "public/splash.webp",
+      "src/splash.ts",
+      "src/main.ts",
+      "src/input.ts",
+      "src/style.css",
+      "index.html"
+    ],
+    "outcome": "klart",
+    "note": "npm test (101) och bygge körda, visning och Enter provade i headless Chrome. Klick och handkontroll inte provade. Originalbilden i roten är orörd och inte spårad. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T22:55:58+01:00",
+    "task": "Sänkte motorljudet, totalt ca 6,5 dB",
+    "files": [
+      "src/config.ts"
+    ],
+    "outcome": "klart",
+    "note": "npm test och bygge körda. Inte avlyssnat. Inte incheckad."
   }
 ]
