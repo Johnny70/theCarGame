@@ -60,10 +60,25 @@ export const mirror = (half: Point[]): Point[] => [
   ...half.slice(1, -1).reverse().map(([x, y]): Point => [-x, y]),
 ]
 
+/** Tvärsnitt med rundade hörn: halv bredd vid botten och topp. */
+export function hull(bottom: number, top: number, low: number, high: number): Point[] {
+  const corner = Math.min(0.025, (high - low) / 3)
+  return mirror([
+    [0, low],
+    [bottom - corner, low],
+    [bottom, low + corner],
+    [top, high - corner],
+    [top - corner, high],
+    [0, high + 0.004],
+  ])
+}
+
 export interface Materials {
   paint: THREE.Material
   yellow: THREE.Material
   white: THREE.Material
+  gold: THREE.Material
+  green: THREE.Material
   dark: THREE.Material
   metal: THREE.Material
   glass: THREE.Material
@@ -78,6 +93,8 @@ export function createMaterials(paint: number): Materials {
     paint: make('paint', paint),
     yellow: make('yellow', 0xffd21f),
     white: make('white', 0xf4f4f0),
+    gold: make('gold', 0xc9a227),
+    green: make('green', 0x0a8f3c),
     dark: make('carTire', 0x1c1c1e),
     metal: make('grey', 0xb9c0c9),
     glass: make('glass', 0x14223a),

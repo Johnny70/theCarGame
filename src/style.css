@@ -20,6 +20,45 @@ body {
   text-shadow: none;
 }
 
+#minimap {
+  position: fixed;
+  top: 16px;
+  right: 24px;
+  width: 180px;
+  height: 180px;
+}
+
+#drift {
+  position: fixed;
+  bottom: 48px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 260px;
+  height: 14px;
+  overflow: hidden;
+  border: 2px solid #fff8;
+  border-radius: 9px;
+  background: #10141cbb;
+}
+
+#drift[hidden] {
+  display: none;
+}
+
+#drift span {
+  display: block;
+  height: 100%;
+  background: #29d3ff;
+}
+
+#drift.full span {
+  background: #ffd60a;
+}
+
+#drift.boosting span {
+  background: #ff9f0a;
+}
+
 #race,
 #result {
   position: fixed;
@@ -126,7 +165,7 @@ body {
 }
 
 #menu button {
-  padding: 10px;
+  padding: 8px;
   border: 2px solid transparent;
   border-radius: 8px;
   background: #ffffff1f;
@@ -139,10 +178,15 @@ body {
   display: none;
 }
 
-#menu button:hover,
-#menu button:focus-visible {
+#menu button:hover {
   border-color: #29d3ff;
-  outline: none;
+}
+
+/* Gäller även när handkontrollen flyttat markeringen. Gul, så att den inte blandas ihop med vald bana. */
+#menu button:focus {
+  border-color: #ffd60a;
+  outline: 3px solid #ffd60a;
+  outline-offset: 1px;
 }
 
 #menu .keys {
@@ -152,6 +196,8 @@ body {
 
 /* Bakom menyn visas bara bilen. */
 .menu-open #race,
+.menu-open #drift,
+.menu-open #minimap,
 .menu-open #banner,
 .menu-open #result,
 .menu-open #hud {
@@ -160,6 +206,7 @@ body {
 
 #menu-tracks {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 

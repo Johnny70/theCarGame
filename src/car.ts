@@ -1,11 +1,10 @@
 import RAPIER from '@dimforge/rapier3d-compat'
-import { CAR, CAR_SCALE, GRAVITY } from './config.ts'
+import { CAR, CAR_SCALE, DRIFT, GRAVITY } from './config.ts'
 
 export interface CarInput {
-  throttle: boolean
-  brake: boolean
-  left: boolean
-  right: boolean
+  throttle: number // 0–1
+  brake: number // 0–1, backar när bilen står
+  steer: number // -1 till 1, positivt åt vänster
   handbrake: boolean
 }
 
@@ -31,6 +30,10 @@ export interface Car {
   forwardSpeed(): number
   /** Fart i sidled, m/s. Noll när inga hjul har markkontakt. */
   slipSpeed(): number
+  /** Vinkeln mellan nos och färdriktning i radianer, 0 när bilen går rakt. */
+  slideAngle(): number
+  /** Stänger av driften en kort stund, t.ex. vid sargkontakt. */
+  blockDrift(seconds: number): void
 }
 
 /** isDrivable avgör vilka kolliderare hjulen får stå på. */
@@ -85,6 +88,7 @@ export function createCar(
   })
 
   let steering = 0
+  let driftBlocked = 0 // sekunder kvar
 
   function forwardSpeed(): number {
     const q = body.rotation()
@@ -115,23 +119,30 @@ export function createCar(
     const speed = forwardSpeed()
     const ratio = Math.min(Math.abs(speed) / CAR.topSpeed, 1)
 
+    driftBlocked = Math.max(driftBlocked - dt, 0)
+    const drifting = input.handbrake && input.throttle > 0 && speed > DRIFT.minSpeed && driftBlocked === 0 && isGrounded()
     const maxSteer = CAR.steerLow + (CAR.steerHigh - CAR.steerLow) * Math.sqrt(ratio)
-    const target = (Number(input.left) - Number(input.right)) * maxSteer
-    const step = CAR.steerSpeed * dt
+    const target = input.steer * maxSteer
+    // Mjuk insvängning men snabb upprätning, så att bilen är lätt att hålla rak.
+    const returning = Math.abs(target) < Math.abs(steering) || target * steering < 0
+    const step = (returning ? CAR.steerReturn : CAR.steerSpeed) * dt
     steering += Math.max(-step, Math.min(step, target - steering))
 
     let engine = 0
     let brake = 0
-    if (input.throttle) {
-      if (speed < -1) brake = CAR.brakeImpulse
-      else engine = CAR.engineForce * (1 - ratio * ratio)
-    } else if (input.brake) {
-      if (speed > 1) brake = CAR.brakeImpulse
-      else if (speed > -CAR.reverseTopSpeed) engine = -CAR.reverseForce
+    if (input.throttle > 0) {
+      if (speed < -1) brake = CAR.brakeImpulse * input.throttle
+      else engine = CAR.engineForce * (1 - ratio * ratio) * input.throttle
+    } else if (input.brake > 0) {
+      if (speed > 1) brake = CAR.brakeImpulse * input.brake
+      else if (speed > -CAR.reverseTopSpeed) engine = -CAR.reverseForce * input.brake
     } else {
       brake = CAR.rollingBrake
     }
 
+    for (const i of [...FRONT, ...BACK]) {
+      vehicle.setWheelSideFrictionStiffness(i, drifting ? DRIFT.sideStiffness : CAR.sideStiffness)
+    }
     for (const i of FRONT) {
       vehicle.setWheelSteering(i, steering)
       vehicle.setWheelBrake(i, brake)
@@ -139,12 +150,16 @@ export function createCar(
     }
     for (const i of BACK) {
       // Rapier bromsar bara hjul som saknar motorkraft.
-      vehicle.setWheelEngineForce(i, input.handbrake ? 0 : engine)
-      vehicle.setWheelBrake(i, input.handbrake ? CAR.brakeImpulse * 0.5 : brake)
-      vehicle.setWheelFrictionSlip(i, input.handbrake ? CAR.handbrakeRearGrip : CAR.grip)
+      vehicle.setWheelEngineForce(i, input.handbrake && input.throttle === 0 ? 0 : engine)
+      // Med gas låses inte bakhjulen, annars snurrar bilen. Utan gas håller handbromsen den stilla.
+      vehicle.setWheelBrake(i, input.handbrake && input.throttle === 0 ? CAR.brakeImpulse * 0.5 : brake)
+      vehicle.setWheelFrictionSlip(i, CAR.grip)
     }
 
     vehicle.updateVehicle(dt, undefined, undefined, isDrivable)
+
+    if (drifting) drift(input.steer, dt)
+    limitSlide()
 
     // Nedåtkraft längs bilens egen ned-riktning, bara när hjulen har kontakt.
     if (isGrounded()) {
@@ -159,6 +174,43 @@ export function createCar(
         true,
       )
     }
+  }
+
+  /** Vinkeln från färdriktningen till nosen, med tecken. Noll i luften, vid backning och i krypfart. */
+  function signedSlide(): number {
+    if (!isGrounded() || forwardSpeed() <= 0) return 0
+    const q = body.rotation()
+    const v = body.linvel()
+    if (Math.hypot(v.x, v.z) < DRIFT.minSpeed) return 0
+    const heading = Math.atan2(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y))
+    const difference = heading - Math.atan2(v.x, v.z)
+    return Math.atan2(Math.sin(difference), Math.cos(difference))
+  }
+
+  /**
+   * Sladden styrs av spelet, inte av däcken: färdriktningen svänger med ratten och nosen
+   * ställs snett inåt. Farten behålls.
+   */
+  function drift(steer: number, dt: number): void {
+    const v = body.linvel()
+    const turn = steer * DRIFT.turnRate
+    const cos = Math.cos(turn * dt)
+    const sin = Math.sin(turn * dt)
+    body.setLinvel({ x: v.x * cos + v.z * sin, y: v.y, z: v.z * cos - v.x * sin }, true)
+    const spin = body.angvel()
+    const correction = (steer * DRIFT.angle - signedSlide()) * DRIFT.response
+    body.setAngvel({ x: spin.x, y: turn + correction, z: spin.z }, true)
+  }
+
+  /** Vrider tillbaka bilen när den står snedare än tillåtet. */
+  function limitSlide(): void {
+    const slide = signedSlide()
+    const excess = Math.abs(slide) - DRIFT.maxAngle
+    if (excess <= 0) return
+    const side = Math.sign(slide)
+    const spin = body.angvel()
+    const limit = -excess * DRIFT.correction // vridning bort från färdriktningen räknas positiv
+    if (spin.y * side > limit) body.setAngvel({ x: spin.x, y: limit * side, z: spin.z }, true)
   }
 
   function push(acceleration: number, dt: number): void {
@@ -177,11 +229,16 @@ export function createCar(
 
   function reset(): void {
     steering = 0
+    driftBlocked = 0
     body.setTranslation(start, true)
     body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true)
     body.setLinvel({ x: 0, y: 0, z: 0 }, true)
     body.setAngvel({ x: 0, y: 0, z: 0 }, true)
   }
 
-  return { body, vehicle, update, reset, push, forwardSpeed, slipSpeed }
+  return { body, vehicle, update, reset, push, forwardSpeed, slipSpeed, slideAngle: () => Math.abs(signedSlide()),
+    blockDrift: (seconds) => {
+      driftBlocked = seconds
+    },
+  }
 }

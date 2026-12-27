@@ -6,10 +6,9 @@ import {
   castShadows,
   createMaterials,
   FRONT_AXLE,
+  hull,
   loft,
   type Materials,
-  mirror,
-  type Point,
   profile,
   REAR_AXLE,
 } from './parts.ts'
@@ -17,19 +16,6 @@ import {
 const FRONT_RADIUS = 0.088
 const REAR_RADIUS = 0.155
 const AXLE_GAP = 0.19 // mellan de två framaxlarna
-
-/** Tvärsnitt med rundade hörn: halv bredd vid botten och topp. */
-function hull(bottom: number, top: number, low: number, high: number): Point[] {
-  const corner = Math.min(0.025, (high - low) / 3)
-  return mirror([
-    [0, low],
-    [bottom - corner, low],
-    [bottom, low + corner],
-    [top, high - corner],
-    [top - corner, high],
-    [0, high + 0.004],
-  ])
-}
 
 /** Spänner ett skrov mellan profiler längs bilen. */
 function shell(

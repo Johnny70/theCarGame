@@ -7,6 +7,8 @@ export const FINISHES: Record<string, THREE.MeshPhysicalMaterialParameters> = {
   paint: { metalness: 0.55, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 0.45 },
   yellow: { metalness: 0.2, roughness: 0.3, clearcoat: 1, envMapIntensity: 0.4 },
   white: { roughness: 0.3, clearcoat: 1, envMapIntensity: 0.4 },
+  gold: { metalness: 0.8, roughness: 0.3, envMapIntensity: 0.6 },
+  green: { roughness: 0.3, clearcoat: 1, envMapIntensity: 0.4 },
   grey: { color: 0xb9c0c9, metalness: 0.95, roughness: 0.22, envMapIntensity: 0.6 },
   glass: { color: 0x14223a, metalness: 0.9, roughness: 0.05, envMapIntensity: 1 },
   headlight: { color: 0xeef4ff, emissive: 0xbfd4ff, emissiveIntensity: 0.6, roughness: 0.1 },

@@ -9,7 +9,7 @@ import { TRACKS } from '../src/tracks.ts'
 before(() => RAPIER.init())
 
 const START = buildTrack(TRACKS[0]).start
-const IDLE: CarInput = { throttle: false, brake: false, left: false, right: false, handbrake: false }
+const IDLE: CarInput = { throttle: 0, brake: 0, steer: 0, handbrake: false }
 
 function setup() {
   const world = new RAPIER.World({ x: 0, y: -GRAVITY, z: 0 })
@@ -33,7 +33,7 @@ test('står stilla utan gas', () => {
 
 test('gas ger fart framåt upp till toppfarten', () => {
   const { car, drive } = setup()
-  drive(10, { throttle: true })
+  drive(10, { throttle: 1 })
   assert.ok(car.forwardSpeed() > CAR.topSpeed * 0.9)
   assert.ok(car.forwardSpeed() <= CAR.topSpeed + 1)
   assert.ok(car.slipSpeed() < 0.5)
@@ -41,19 +41,30 @@ test('gas ger fart framåt upp till toppfarten', () => {
 
 test('vänsterstyrning svänger åt vänster', () => {
   const { car, drive } = setup()
-  drive(1.5, { throttle: true, left: true })
+  drive(1.5, { throttle: 1, steer: 1 })
   assert.ok(car.body.angvel().y > 0.5)
 })
 
 test('broms från stillastående backar bilen', () => {
   const { car, drive } = setup()
-  drive(2, { brake: true })
+  drive(2, { brake: 1 })
   assert.ok(car.forwardSpeed() < -1)
+})
+
+test('halv gas och halv styrning ger mindre än full', () => {
+  const full = setup()
+  const half = setup()
+  full.drive(3, { throttle: 1 })
+  half.drive(3, { throttle: 0.5 })
+  assert.ok(half.car.forwardSpeed() < full.car.forwardSpeed() * 0.8)
+  full.drive(1, { throttle: 0.5, steer: 1 })
+  half.drive(1, { throttle: 0.5, steer: 0.3 })
+  assert.ok(half.car.body.angvel().y < full.car.body.angvel().y)
 })
 
 test('omstart ställer bilen stilla vid start', () => {
   const { car, drive } = setup()
-  drive(3, { throttle: true })
+  drive(3, { throttle: 1 })
   car.reset()
   assert.equal(car.body.translation().z, START.z)
   assert.equal(car.forwardSpeed(), 0)

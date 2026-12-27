@@ -8,12 +8,15 @@ import { CARS, findCar } from './cars/index.ts'
 import { createCarView } from './carView.ts'
 import { createCheckpointView } from './checkpointView.ts'
 import { createChaseCamera } from './chaseCamera.ts'
-import { ENGINE, EXPLOSION, GRAVITY, PHYSICS_STEP, RACE } from './config.ts'
+import { DRIFT, DRIFT_BOOST, ENGINE, EXPLOSION, GRAVITY, PEDAL_PRESSED, PHYSICS_STEP, RACE } from './config.ts'
+import { createDriftBoost } from './driftBoost.ts'
+import { createDriftMeter } from './driftMeter.ts'
 import { createDrivetrain } from './drivetrain.ts'
 import { createExplosion } from './explosion.ts'
 import { createGhostView } from './ghostView.ts'
 import { createInput } from './input.ts'
 import { createMenu } from './menu.ts'
+import { createMinimap } from './minimap.ts'
 import { createMusic } from './music.ts'
 import { createRace } from './race.ts'
 import { createRaceHud } from './raceHud.ts'
@@ -56,7 +59,7 @@ const CAR_KEY = 'theCarGame.car'
 let carModel = findCar(localStorage.getItem(CAR_KEY))
 const [view, ghostView] = await Promise.all([
   createCarView(scene, car, renderer, carModel),
-  createGhostView(scene, carModel),
+  createGhostView(scene),
   createScenery(scene, world, layout),
   createBarrierView(scene, layout.walls),
   createCheckpointView(scene, layout.checkpoints),
@@ -88,19 +91,25 @@ const sound = createSound(
 const race = createRace(layout.finish, layout.checkpoints, layout.laps, loadRun(layout.def.id))
 const raceHud = createRaceHud(layout.def)
 // Bilen står stilla under nedräkningen och rullar ut efter mål.
-const HELD: CarInput = { throttle: false, brake: false, left: false, right: false, handbrake: true }
+const HELD: CarInput = { throttle: 0, brake: 0, steer: 0, handbrake: true }
 const drivetrain = createDrivetrain()
 const startBoost = createStartBoost()
+const driftBoost = createDriftBoost()
+const showDrift = createDriftMeter(document.querySelector<HTMLElement>('#drift')!)
 const explosion = createExplosion(scene)
 let exploded = false // en gång per försök
 explosion.prepare(renderer, chase.camera)
 const tachometer = createTachometer(document.querySelector<HTMLCanvasElement>('#tachometer')!)
+
+const minimap = createMinimap(document.querySelector<HTMLCanvasElement>('#minimap')!, layout)
+const heading = new THREE.Vector3()
 
 let snapCamera = true
 function placeAtStart(countdownSeconds?: number): void {
   car.reset()
   race.restart(countdownSeconds)
   startBoost.reset()
+  driftBoost.reset()
   explosion.clear()
   exploded = false
   view.snap()
@@ -127,7 +136,6 @@ const menu = createMenu(layout.def, {
     carModel = CARS[(CARS.indexOf(carModel) + 1) % CARS.length]
     localStorage.setItem(CAR_KEY, carModel.id)
     view.setModel(carModel)
-    ghostView.setModel(carModel)
     showCar()
   },
   // Sidan laddas om med den valda banan; då byggs allt från början.
@@ -145,6 +153,9 @@ const readInput = createInput({
   },
   toggleSound: sound.toggleMute,
   nextEngine: sound.nextEngine,
+  isMenuOpen: () => menu.isOpen(),
+  menuMove: (step) => menu.move(step),
+  menuSelect: () => menu.select(),
   toggleMenu: () => {
     if (!menu.isOpen()) openMenu()
     else if (started) menu.close()
@@ -177,14 +188,20 @@ renderer.setAnimationLoop((time) => {
     const racing = race.state().phase === 'racing'
     car.update(racing ? input : HELD, PHYSICS_STEP)
     if (race.state().phase !== 'finished') {
-      const { result, acceleration } = startBoost.step(racing, input.throttle, PHYSICS_STEP)
+      const { result, acceleration } = startBoost.step(racing, input.throttle > PEDAL_PRESSED, PHYSICS_STEP)
       car.push(acceleration, PHYSICS_STEP)
       if (result) raceHud.showStart(result)
-    }
+      const sliding = racing && input.handbrake && input.throttle > PEDAL_PRESSED && car.slideAngle() > DRIFT_BOOST.angle
+      const drift = driftBoost.step(sliding, input.handbrake, PHYSICS_STEP)
+      car.push(drift.acceleration, PHYSICS_STEP)
+      if (drift.released) sound.beep(660, 0.15)
+    } else driftBoost.reset()
     const from = car.body.translation()
     const velocity = car.body.linvel()
     world.step()
     const hit = barriers.apply(car.body, velocity, PHYSICS_STEP)
+    if (hit.touching) car.blockDrift(DRIFT.wallPause) // annars pressar driften in bilen i sargen
+    if (hit.impact > DRIFT_BOOST.crashImpact) driftBoost.reset()
     if (hit.end && hit.impact >= EXPLOSION.minImpact && !exploded) {
       exploded = true
       explosion.trigger(car.body.translation())
@@ -198,7 +215,11 @@ renderer.setAnimationLoop((time) => {
     const event = race.step(from, p, [p.x, p.y, p.z, q.x, q.y, q.z, q.w], PHYSICS_STEP)
     if (event === 'count') sound.beep(440, 0.25)
     if (event === 'go') sound.beep(880, 0.6)
-    if (event === 'finished' && race.state().record) saveRun(layout.def.id, race.state().best!)
+    if (event === 'finished' && race.state().record) {
+      const best = race.state().best!
+      best.car = carModel.id // spöket ska se ut som bilen som satte tiden
+      saveRun(layout.def.id, best)
+    }
     raceHud.show(event, race.state())
     view.capture()
     accumulator -= PHYSICS_STEP
@@ -208,11 +229,11 @@ renderer.setAnimationLoop((time) => {
   // Spöket ritas vid samma tidpunkt som bilen, ett delsteg efter fysiken.
   const state = race.state()
   const ghostTime = Math.max(state.time - PHYSICS_STEP + accumulator, 0)
-  ghostView.render(state.best, state.phase === 'racing' ? ghostTime : null)
+  ghostView.render(state.best, state.phase === 'racing' ? ghostTime : null, carModel)
   let pose
   if (paused) pose = menuPose(menuSeconds)
   else if (showIntro && state.phase === 'countdown') pose = countdownPose(state.countdownTotal, state.countdown)
-  chase.update(view.group, dt, snapCamera, pose)
+  chase.update(view.group, dt, snapCamera, pose, pose ? 0 : car.forwardSpeed())
   snapCamera = false
 
   if (!paused) explosion.update(dt)
@@ -222,15 +243,19 @@ renderer.setAnimationLoop((time) => {
   const speed = car.forwardSpeed()
   const atStart = state.phase === 'countdown' || (state.phase === 'racing' && startBoost.waiting())
   // Bromsen är gaspedal bara när den backar, så att inbromsning inte varvar motorn.
-  const pedal = input.throttle || (input.brake && speed < ENGINE.stillSpeed)
+  const gas = input.throttle > PEDAL_PRESSED
+  const pedal = gas || (input.brake > PEDAL_PRESSED && speed < ENGINE.stillSpeed)
   const engine = drivetrain(speed, pedal, dt, atStart)
   if (paused) Object.assign(engine, { running: false, rpm: 0 })
   raceHud.update(state, dt)
+  showDrift(driftBoost.charge(), driftBoost.boosting())
+  heading.set(0, 0, 1).applyQuaternion(view.group.quaternion)
+  minimap.update(view.group.position.x, view.group.position.z, heading.x, heading.z)
   tachometer.update(engine, speed, dt)
   sound.update({
     speed: paused ? 0 : speed,
     slip: paused ? 0 : car.slipSpeed(),
-    throttle: input.throttle,
+    throttle: gas,
     engine,
   })
   renderer.render(scene, chase.camera)

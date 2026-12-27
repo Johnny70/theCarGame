@@ -17,6 +17,10 @@ export interface Menu {
   /** canResume visar "Fortsätt" när ett lopp är pausat. */
   open(best: number | null, canResume: boolean): void
   close(): void
+  /** Flyttar markeringen, för handkontrollen. */
+  move(step: 1 | -1): void
+  /** Trycker på den markerade knappen. */
+  select(): void
 }
 
 export function createMenu(track: TrackDef, actions: MenuActions): Menu {
@@ -52,9 +56,23 @@ export function createMenu(track: TrackDef, actions: MenuActions): Menu {
       return button
     }),
   )
-  element('menu-kind').textContent = track.laps === null ? 'Sträcka, start till mål' : `Varvbana, ${track.laps} varv`
+  element('menu-kind').textContent =
+    track.laps === null ? 'Sträcka, start till mål' : `Varvbana, ${track.laps} varv`
+  element('menu-credit').hidden = !track.route
+
+  const buttons = (): HTMLButtonElement[] =>
+    [...menu.querySelectorAll('button')].filter((button) => !button.hidden)
+  const focused = (): number => buttons().indexOf(document.activeElement as HTMLButtonElement)
 
   return {
+    move(step) {
+      const all = buttons()
+      const from = focused()
+      all[from < 0 ? all.indexOf(start as HTMLButtonElement) : (from + step + all.length) % all.length].focus()
+    },
+    select() {
+      buttons()[focused()]?.click()
+    },
     isOpen: () => !menu.hidden,
     open(best, canResume) {
       menu.hidden = false

@@ -1,7 +1,7 @@
 import { parseRun, type Run } from './ghost.ts'
 
 // Byt banans id när den eller reglerna ändras, gamla tider gäller inte då.
-const key = (track: string): string => `theCarGame.run.${track}`
+const key = (track: string): string => `theCarGame.run2.${track}`
 
 export function loadRun(track: string): Run | null {
   try {

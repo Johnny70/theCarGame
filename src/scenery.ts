@@ -3,9 +3,10 @@ import * as THREE from 'three'
 import { ROAD_SCALE } from './config.ts'
 import { centered, loadModel } from './models.ts'
 import { createRampColliders } from './rampColliders.ts'
+import { createRoadRibbon } from './roadRibbon.ts'
 import { createSurfacer } from './surfaces.ts'
 import { textureTreeCrown } from './treeCrown.ts'
-import { BARRIER_OFFSET, type Gate, type Layout, ROAD_WIDTH } from './trackBuilder.ts'
+import { BARRIER_OFFSET, type Gate, type Layout, ROAD_WIDTH, RAMP_FLATTEN } from './trackBuilder.ts'
 
 const GROUND_Y = -0.09
 const ROAD_Y = -0.07 - 0.01 * ROAD_SCALE // lägger asfalten i nivå med hjulen
@@ -58,9 +59,14 @@ export async function createScenery(scene: THREE.Scene, world: RAPIER.World, lay
   )
   const models = { roadStraight: straight, roadCornerLarge: corner, roadCornerLarger: larger, roadRamp: ramp }
 
-  const surface = createSurfacer()
+  const surface = await createSurfacer()
   for (const model of [ground, straight, corner, larger, ramp, start]) surface(model)
   textureTreeCrown(tree, TREE_SCALE)
+  if (layout.def.route) {
+    const road = createRoadRibbon(layout.path)
+    surface(road)
+    scene.add(road)
+  }
 
   const place = (model: THREE.Object3D, x: number, y: number, z: number, scale = ROAD_SCALE, turn = 0) => {
     const copy = model.clone()
@@ -68,6 +74,7 @@ export async function createScenery(scene: THREE.Scene, world: RAPIER.World, lay
     copy.scale.setScalar(scale)
     copy.rotation.y = turn
     scene.add(copy)
+    return copy
   }
 
   // Portalen vid start och mål. Den är två rutor lång och ersätter vägbitarna under sig.
@@ -78,7 +85,12 @@ export async function createScenery(scene: THREE.Scene, world: RAPIER.World, lay
   }
   for (const piece of layout.pieces) {
     const covered = lines.some((g) => piece.model === 'roadStraight' && Math.hypot(piece.x - g.x, piece.z - g.z) < ROAD_SCALE)
-    if (!covered) place(models[piece.model], piece.x, ROAD_Y, piece.z, ROAD_SCALE, piece.turn)
+    if (covered) continue
+    const flatten = piece.model === 'roadRamp' ? RAMP_FLATTEN : 1
+    // Asfalten ligger 0.01 över modellens botten, så en tillplattad bit måste sänkas mindre.
+    const y = ROAD_Y + 0.01 * ROAD_SCALE * (1 - flatten)
+    const copy = place(models[piece.model], piece.x, y, piece.z, ROAD_SCALE, piece.turn)
+    copy.scale.y *= flatten
   }
 
   // Träd längs båda sidor, men aldrig nära någon del av banan.

@@ -1,14 +1,18 @@
 // Räknar ut en banas geometri från dess bitar, utan grafik eller fysik.
+import { CatmullRomCurve3, Vector3 } from 'three'
 import { RACE, ROAD_SCALE } from './config.ts'
 import type { TrackDef } from './tracks.ts'
 
 export const ROAD_WIDTH = ROAD_SCALE
-export const RAMP_HEIGHT = 0.25 * ROAD_SCALE // Kenneys bit roadRamp
+// Kenneys bit roadRamp är 0.25 hög; plattare här, annars flyger bilen för långt i hög fart.
+export const RAMP_FLATTEN = 0.6
+export const RAMP_HEIGHT = 0.25 * RAMP_FLATTEN * ROAD_SCALE
 export const BARRIER_HALF_THICKNESS = 0.5
 /** Avstånd från vägens mittlinje till sargens mitt. */
 export const BARRIER_OFFSET = ROAD_WIDTH / 2 + BARRIER_HALF_THICKNESS + 0.2
 
 const SAMPLE_SPACING = 2 // meter mellan punkterna längs mittlinjen
+const ROUTE_SPACING = 4 // glesare för långa banor, så att sargbitarna inte blir för många
 const CHECKPOINT_SPACING = 130 // ungefärligt avstånd mellan mellantiderna
 const START_LINE = 3 * ROAD_SCALE // sträcka från banans början till startlinjen
 const GATE_HALF_WIDTH = ROAD_WIDTH * 0.8
@@ -77,6 +81,11 @@ export function buildTrack(def: TrackDef): Layout {
     path.push({ x: px, z: pz, y, dx: Math.sin(h), dz: Math.cos(h), distance })
   }
 
+  if (def.route) {
+    for (const p of routePoints(def.route)) push(p.x, p.z + z, 0, p.heading)
+    return finishLayout(def, path, pieces)
+  }
+
   push(x, z, 0, heading)
   for (const token of def.pieces.split(' ')) {
     const dx = Math.sin(heading)
@@ -133,6 +142,19 @@ export function buildTrack(def: TrackDef): Layout {
   return finishLayout(def, path, pieces)
 }
 
+/** Jämna punkter längs en mjuk, sluten kurva genom banans punkter. */
+function routePoints(route: NonNullable<TrackDef['route']>): { x: number; z: number; heading: number }[] {
+  const curve = new CatmullRomCurve3(route.map(([x, z]) => new Vector3(x, 0, z)), true, 'centripetal')
+  curve.arcLengthDivisions = route.length * 40
+  const count = Math.ceil(curve.getLength() / ROUTE_SPACING)
+  return Array.from({ length: count + 1 }, (_, i) => {
+    const at = (i % count) / count
+    const point = curve.getPointAt(at)
+    const tangent = curve.getTangentAt(at)
+    return { x: point.x, z: point.z, heading: Math.atan2(tangent.x, tangent.z) }
+  })
+}
+
 /** Punkten på mittlinjen vid en viss sträcka. */
 export function pointAt(path: readonly PathPoint[], distance: number): PathPoint {
   return path.find((p) => p.distance >= distance) ?? path[path.length - 1]
@@ -149,7 +171,7 @@ function finishLayout(def: TrackDef, path: PathPoint[], pieces: Placement[]): La
   const finish = loop ? startLine : gateAt(length - ROAD_SCALE)
 
   const end = loop ? length + START_LINE : length - ROAD_SCALE
-  const count = Math.max(Math.round((end - START_LINE) / CHECKPOINT_SPACING) - 1, 1)
+  const count = Math.max(Math.round((end - START_LINE) / (def.checkpointSpacing ?? CHECKPOINT_SPACING)) - 1, 1)
   const checkpoints = Array.from({ length: count }, (_, i) => {
     let distance = START_LINE + ((end - START_LINE) * (i + 1)) / (count + 1)
     // Ingen port mitt i ett hopp.

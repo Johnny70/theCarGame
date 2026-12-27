@@ -42,14 +42,13 @@ export function autopilot(def: TrackDef) {
     const from = ahead(10)
     const to = ahead(30 + speed * 0.6)
     const bend = Math.abs(Math.atan2(from.dx * to.dz - from.dz * to.dx, from.dx * to.dx + from.dz * to.dz))
-    const limit = bend > 0.5 ? 48 : bend > 0.2 ? 58 : 60
+    const limit = bend > 0.5 ? 50 : bend > 0.2 ? 66 : 78
     const racing = race.state().phase === 'racing'
     car.update(
       {
-        throttle: racing && speed < limit,
-        brake: racing && speed > limit + 4,
-        left: error > 0.04,
-        right: error < -0.04,
+        throttle: Number(racing && speed < limit),
+        brake: Number(racing && speed > limit + 4),
+        steer: Number(error > 0.04) - Number(error < -0.04),
         handbrake: false,
       },
       PHYSICS_STEP,

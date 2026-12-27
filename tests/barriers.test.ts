@@ -26,7 +26,7 @@ function driveIntoWall(angle: number, speed: number, seconds: number) {
   let impact = 0
   let farthest = 0
   for (let i = 0; i < seconds / PHYSICS_STEP; i++) {
-    car.update({ throttle: true, brake: false, left: false, right: false, handbrake: false }, PHYSICS_STEP)
+    car.update({ throttle: 1, brake: 0, steer: 0, handbrake: false }, PHYSICS_STEP)
     const velocity = car.body.linvel()
     world.step()
     impact = Math.max(impact, barriers.apply(car.body, velocity, PHYSICS_STEP).impact)

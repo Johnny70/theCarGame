@@ -16,7 +16,7 @@ test('man kan köra över varje ramp i alla farter utan att fastna', () => {
   for (const def of TRACKS) {
     const layout = buildTrack(def)
     for (const ramp of layout.pieces.filter((p) => p.model === 'roadRamp')) {
-      for (const speed of [15, 30, 45, 50, 55]) {
+      for (const speed of [15, 30, 45, 55, 65, 78]) {
         for (const side of [-6, -1, 0, 1, 6]) {
           const world = new RAPIER.World({ x: 0, y: -GRAVITY, z: 0 })
           world.timestep = PHYSICS_STEP
@@ -29,7 +29,7 @@ test('man kan köra över varje ramp i alla farter utan att fastna', () => {
           let worst = 0
           for (let i = 0; i < 10 / PHYSICS_STEP && car.body.translation().z < ramp.z + 130; i++) {
             const throttle = car.forwardSpeed() < speed
-            car.update({ throttle, brake: false, left: false, right: false, handbrake: false }, PHYSICS_STEP)
+            car.update({ throttle: Number(throttle), brake: 0, steer: 0, handbrake: false }, PHYSICS_STEP)
             world.step()
             const v = car.body.linvel()
             const now = Math.hypot(v.x, v.z)

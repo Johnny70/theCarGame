@@ -23,17 +23,20 @@
         <dd id="race-target"></dd>
       </dl>
     </div>
+    <canvas id="minimap" aria-label="Karta över banan"></canvas>
+    <div id="drift" hidden aria-label="Driftskjuts"><span></span></div>
     <div id="banner" role="status"></div>
     <div id="result" hidden>
       <div id="result-medal"></div>
       <div id="result-time"></div>
       <div id="result-record"></div>
-      <p>R: kör igen · Esc: meny</p>
+      <p>R / Y: kör igen · Esc / ☰: meny</p>
     </div>
     <div id="menu" hidden>
       <h1>theCarGame</h1>
       <div id="menu-tracks"></div>
       <p id="menu-kind"></p>
+      <p id="menu-credit" class="keys" hidden>Kartdata © OpenStreetMap-bidragsgivare</p>
       <p id="menu-best"></p>
       <ul id="menu-medals"></ul>
       <button id="menu-car" type="button">Bil</button>
@@ -42,7 +45,7 @@
       <button id="menu-sound" type="button">Ljud: på (M)</button>
       <button id="menu-music" type="button">Musik: på</button>
       <button id="menu-engine" type="button">Motor: V10 (N)</button>
-      <p class="keys">WASD eller pilar: kör · Mellanslag: handbroms<br />R: börja om · Esc: meny</p>
+      <p class="keys">WASD eller pilar: kör · Mellanslag: handbroms<br />R: börja om · Esc: meny<br />Handkontroll: RT gas · LT broms · A handbroms · Y börja om · ☰ meny<br />I menyn: spak eller styrkors, A väljer, B tillbaka</p>
     </div>
     <script type="module" src="/src/boot.ts"></script>
   </body>

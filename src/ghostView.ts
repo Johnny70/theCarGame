@@ -1,21 +1,24 @@
 import * as THREE from 'three'
 import { CAR_SCALE } from './config.ts'
 import { type Run, sampleAt } from './ghost.ts'
-import type { CarModel } from './cars/index.ts'
+import { type CarModel, findCar } from './cars/index.ts'
 
 const OPACITY = 0.4
 
 export interface GhostView {
-  setModel(model: CarModel): void
-  /** Visar spöket vid varvtiden, eller gömmer det om time är null. */
-  render(ghost: Run | null, time: number | null): void
+  /**
+   * Visar spöket vid varvtiden, eller gömmer det om time är null. Det ser ut som bilen
+   * som satte tiden; `selected` används för rekord där bilen inte sparats.
+   */
+  render(ghost: Run | null, time: number | null, selected: CarModel): void
 }
 
-export function createGhostView(scene: THREE.Scene, initial: CarModel): GhostView {
+export function createGhostView(scene: THREE.Scene): GhostView {
   const group = new THREE.Group()
+  let shown = '' // id för bilen som är byggd
 
   function setModel(spec: CarModel): void {
-    const model = spec.build(0xffffff)
+    const model = spec.build() // bilens egna färger, så att den känns igen
     model.scale.setScalar(CAR_SCALE)
     model.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return
@@ -26,8 +29,8 @@ export function createGhostView(scene: THREE.Scene, initial: CarModel): GhostVie
     })
     group.clear()
     group.add(model)
+    shown = spec.id
   }
-  setModel(initial)
   group.visible = false
   scene.add(group)
 
@@ -35,11 +38,12 @@ export function createGhostView(scene: THREE.Scene, initial: CarModel): GhostVie
   const nextRotation = new THREE.Quaternion()
 
   return {
-    setModel,
-    render(ghost, time) {
+    render(ghost, time, selected) {
       const found = ghost && time !== null ? sampleAt(ghost, time) : null
       group.visible = found !== null
       if (!found) return
+      const spec = ghost?.car ? findCar(ghost.car) : selected
+      if (spec.id !== shown) setModel(spec)
       const { from, to, alpha } = found
       group.position.set(from[1], from[2], from[3]).lerp(next.set(to[1], to[2], to[3]), alpha)
       group.quaternion

@@ -9,6 +9,7 @@ export interface Run {
   time: number
   splits: number[] // tid vid varje passerad port
   samples: Sample[]
+  car?: string // bilens id; saknas i rekord sparade före det
 }
 
 export const SAMPLE_INTERVAL = 0.05 // sekunder
@@ -43,7 +44,7 @@ export function parseRun(text: string | null): Run | null {
     console.warn('Sparat rekord är trasigt och ignoreras', error)
     return null
   }
-  const { time, splits, samples } = (data ?? {}) as Partial<Run>
+  const { time, splits, samples, car } = (data ?? {}) as Partial<Run>
   if (typeof time !== 'number' || !(time > 0 && time <= MAX_RUN_SECONDS)) return null
   if (!Array.isArray(splits) || !splits.every(Number.isFinite)) return null
   if (!Array.isArray(samples) || samples.length < 2 || samples.length > MAX_SAMPLES) return null
@@ -51,5 +52,6 @@ export function parseRun(text: string | null): Run | null {
     (s, i) =>
       Array.isArray(s) && s.length === 8 && s.every(Number.isFinite) && (i === 0 || s[0] >= samples[i - 1][0]),
   )
-  return valid ? { time, splits, samples } : null
+  if (!valid) return null
+  return typeof car === 'string' ? { time, splits, samples, car } : { time, splits, samples }
 }

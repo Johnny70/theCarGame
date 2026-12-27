@@ -36,15 +36,16 @@ test('start/stopp: av från början, på vid gas, av igen efter väntan', () => 
 
 test('motorn svarar på gasen även vid samma fart', () => {
   const drivetrain = createDrivetrain()
+  const speed = (ENGINE.gearTops[1] + ENGINE.gearTops[2]) / 2 // mitt i trean
   const settle = (pedal: boolean) => {
     let rpm = 0
-    for (let i = 0; i < 120; i++) rpm = drivetrain(15, pedal, 1 / 60).rpm
+    for (let i = 0; i < 120; i++) rpm = drivetrain(speed, pedal, 1 / 60).rpm
     return rpm
   }
   const on = settle(true)
   const off = settle(false)
   assert.ok(on - off > 0.1)
-  const first = drivetrain(15, true, 0.1).rpm
+  const first = drivetrain(speed, true, 0.1).rpm
   assert.ok(first - off > (on - off) / 2, 'varvtalet ska stiga direkt')
 })
 

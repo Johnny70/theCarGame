@@ -8,9 +8,10 @@ export interface Barriers {
   /**
    * Anropas efter varje fysiksteg med farten före steget. Bromsar bilen vid kontakt
    * och returnerar smällens hastighet in i sargen (m/s), noll om ingen ny smäll.
-   * `end` anger att det var väggen i slutet av en sträcka.
+   * `end` anger att det var väggen i slutet av en sträcka,
+   * `touching` att bilen ligger emot en sarg.
    */
-  apply(body: RAPIER.RigidBody, velocityBefore: { x: number; z: number }, dt: number): { impact: number; end: boolean }
+  apply(body: RAPIER.RigidBody, velocityBefore: { x: number; z: number }, dt: number): { impact: number; end: boolean; touching: boolean }
 }
 
 interface Wall {
@@ -70,13 +71,15 @@ export function createBarriers(world: RAPIER.World, segments: readonly Segment[]
       const isNewEndHit = endWall !== undefined && ![...touchedBefore].some((w) => w.end)
       const hit = isNewEndHit ? endWall : touchedBefore.size === 0 ? walls[0] : undefined
       touchedBefore = new Set(walls)
-      if (walls.length === 0) return { impact: 0, end: false }
+      if (walls.length === 0) return { impact: 0, end: false, touching: false }
 
       const impact = hit ? Math.abs(velocityBefore.x * hit.x + velocityBefore.z * hit.z) : 0
       const keep = (1 - impactLoss(impact)) * Math.exp(-BARRIER.scrapeDrag * dt)
       const v = body.linvel()
       body.setLinvel({ x: v.x * keep, y: v.y, z: v.z * keep }, true)
-      return { impact, end: hit?.end ?? false }
+      // Sidosargen får inte tippa bilen. Slutväggen lämnas, där ska det smälla ordentligt.
+      if (!endWall) body.setAngvel({ x: 0, y: body.angvel().y, z: 0 }, true)
+      return { impact, end: hit?.end ?? false, touching: true }
     },
   }
 }

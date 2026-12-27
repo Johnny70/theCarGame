@@ -432,5 +432,187 @@
     ],
     "outcome": "klart",
     "note": "npm test 47/47 och bygge gick igenom. Alla tre raderna kontrollerade med skärmbild i headless Chrome. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T00:58:07+01:00",
+    "task": "Arkadigare och snabbare körning: toppfart ca 280 km/h, hårdare acceleration, broms och väggrepp, mjukare styrning med snabb upprätning, plattare ramper, fartkänsla i kameran, sidosargen tippar inte bilen, nya medaljtider och nollställda rekord.",
+    "files": [
+      "src/config.ts",
+      "src/car.ts",
+      "src/chaseCamera.ts",
+      "src/barriers.ts",
+      "src/trackBuilder.ts",
+      "src/scenery.ts",
+      "src/records.ts",
+      "src/tracks.ts",
+      "src/main.ts",
+      "tests/"
+    ],
+    "outcome": "klart",
+    "note": "npm test 47/47 och bygge gick igenom; testföraren kör alla banor utan sargträffar. Första rampen provkörd i headless Chrome före styrändringen. Körkänslan inte bedömd av användaren. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T12:19:05+01:00",
+    "task": "Mindre text på sexhjulingens nos",
+    "files": [
+      "src/cars/index.ts"
+    ],
+    "outcome": "klart",
+    "note": "Dekalen 0,40x0,17 -> 0,26x0,11. Kontrollerad med skärmbild. npm test och bygge körda. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T12:20:54+01:00",
+    "task": "Ordspråket på nosen på en rad",
+    "files": [
+      "src/cars/index.ts",
+      "src/sponsor.ts"
+    ],
+    "outcome": "klart",
+    "note": "Dekalen 0,42x0,024 på en rad. Dekaltexturernas upplösning dubblad. Kontrollerad med skärmbild. npm test och bygge körda. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T12:34:55+01:00",
+    "task": "Fototextur för gräset",
+    "files": [
+      "src/surfaces.ts",
+      "src/scenery.ts",
+      "public/textures/spring-grass-2k.jpg"
+    ],
+    "outcome": "klart",
+    "note": "Användarens foto på marken med klippta ränder, ljusstyrka 1,35. Kontrollerat med skärmbild. npm test och bygge körda. Bildens källa/licens okänd. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T12:44:56+01:00",
+    "task": "Stöd för handkontroll med analog styrning och pedaler",
+    "files": [
+      "src/gamepad.ts",
+      "src/input.ts",
+      "src/car.ts",
+      "src/main.ts",
+      "src/menu.ts",
+      "src/config.ts",
+      "src/style.css",
+      "index.html",
+      "tests/"
+    ],
+    "outcome": "klart",
+    "note": "CarInput är nu analog. Meny, omstart och paus på kontrollen. npm test 52/52 och bygge körda, provat med simulerad kontroll i headless Chrome. Inte provat med fysisk kontroll. Ingen vibration. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T12:50:08+01:00",
+    "task": "Minikarta med egen position",
+    "files": [
+      "src/minimap.ts",
+      "src/minimapProjection.ts",
+      "src/main.ts",
+      "src/style.css",
+      "index.html",
+      "tests/minimap.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "Karta uppe till höger, pil visar läge och riktning. npm test 54/54 och bygge körda, skärmbilder på alla tre banorna. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T12:51:23+01:00",
+    "task": "Bilen visas som Tyrrell P34 i menyn",
+    "files": [
+      "src/cars/index.ts"
+    ],
+    "outcome": "klart",
+    "note": "Bara visningsnamnet; id 'sexhjuling' behålls så sparat bilval gäller. npm test och bygge körda. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T12:53:48+01:00",
+    "task": "Handbromsen ger sladd i stället för snurr",
+    "files": [
+      "src/car.ts",
+      "src/config.ts",
+      "tests/drift.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "Mätt: ca 180° snurr före, ca 26° efter. Bakhjulen bromsas inte med gas, grepp 2,2 och spärr för sladdvinkel (DRIFT). npm test och bygge körda. Körkänslan inte bedömd. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T12:57:08+01:00",
+    "task": "Tydligare menymarkering för handkontroll",
+    "files": [
+      "src/style.css",
+      "index.html"
+    ],
+    "outcome": "klart",
+    "note": "Gul ram runt markerad knapp och menyknapparna beskrivna i hjälptexten. npm test och bygge körda. Utseendet inte sett i webbläsare. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T13:05:34+01:00",
+    "task": "Drift som lönar sig: styrd sladd och driftskjuts",
+    "files": [
+      "src/car.ts",
+      "src/config.ts",
+      "src/main.ts",
+      "src/barriers.ts",
+      "src/driftBoost.ts",
+      "src/driftMeter.ts",
+      "src/style.css",
+      "index.html",
+      "tests/driftBoost.test.ts",
+      "tests/driftWall.test.ts",
+      "tests/drift.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "Driften behåller gasen, svänger skarpare och laddar en skjuts. Sargkontakt släpper driften. Testförare med drift: Ovalen 33,0->29,1 s, Serpentinen 18,6->15,1 s. npm test 60/60 och bygge körda, mätaren sedd i headless Chrome. Körkänslan inte bedömd. Medaljtiderna inte omjusterade. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T13:17:27+01:00",
+    "task": "Tre formelbilar från 1976-77: Ferrari 312T2, McLaren M23, Lotus 78",
+    "files": [
+      "src/cars/seventies.ts",
+      "src/cars/index.ts",
+      "src/cars/parts.ts",
+      "src/cars/sixWheeler.ts",
+      "src/sponsor.ts",
+      "src/carPaint.ts"
+    ],
+    "outcome": "klart",
+    "note": "Byggda efter foton från Wikimedia Commons (endast som förlaga, inga bilder i projektet), med spelets egna sponsorer. npm test 63/63 och bygge körda, bilarna sedda i headless Chrome. Spökbilen inte sedd. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T13:23:17+01:00",
+    "task": "Banan Anderstorp",
+    "files": [
+      "src/anderstorp.ts",
+      "src/roadRibbon.ts",
+      "src/tracks.ts",
+      "src/trackBuilder.ts",
+      "src/scenery.ts",
+      "src/menu.ts",
+      "src/style.css",
+      "index.html"
+    ],
+    "outcome": "klart",
+    "note": "Riktig mittlinje från OpenStreetMap (ODbL, källan anges i menyn), 4 km, 1 varv. Banor kan nu ha fri form (route). Medaljer 65,5/71/80, testföraren 63,5 s. npm test och bygge körda, sedd i headless Chrome. Inga höjdskillnader eller dosering. Inte provkörd av användaren. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T13:25:45+01:00",
+    "task": "Hjulen gick genom karossen på Supersport",
+    "files": [
+      "src/carView.ts",
+      "src/rideHeight.ts",
+      "src/config.ts",
+      "tests/rideHeight.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "Orsak: nedåtkraften trycker ihop fjädringen 0,054 i modellmått mot 0,008 luft. Karossen lyfts nu i vyn så att hjulen får plats; fysiken oförändrad. npm test 66/66 och bygge körda, kontrollerat med skärmbilder efter full fart. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T13:33:16+01:00",
+    "task": "Spöket visas som bilen som satte rekordet",
+    "files": [
+      "src/ghost.ts",
+      "src/ghostView.ts",
+      "src/main.ts",
+      "tests/ghost.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "Bilens id sparas med rekordet; spöket ritas med den bilens färger, halvgenomskinligt. Äldre rekord visas som vald bil. npm test 68/68 och bygge körda, sett i headless Chrome med ett påhittat rekord. Inte incheckad."
   }
 ]

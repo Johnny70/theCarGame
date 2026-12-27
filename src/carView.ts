@@ -1,9 +1,11 @@
 import * as THREE from 'three'
 import type { Car } from './car.ts'
 import { paintCar } from './carPaint.ts'
+import { AXLE_HEIGHT } from './cars/parts.ts'
 import { CAR_SCALE } from './config.ts'
 import { addSponsorDecals } from './sponsor.ts'
 import type { CarModel } from './cars/index.ts'
+import { bodyLift } from './rideHeight.ts'
 import { reflect } from './sky.ts'
 
 export interface CarView {
@@ -23,6 +25,7 @@ export function createCarView(
   const group = new THREE.Group()
   scene.add(group)
   let wheels: THREE.Object3D[] = []
+  let body = new THREE.Group()
 
   function setModel(spec: CarModel): void {
     const model = spec.build()
@@ -34,6 +37,7 @@ export function createCarView(
     for (const wheel of wheels) wheel.rotation.order = 'YXZ' // styr först, snurra sedan
     group.clear()
     group.add(model)
+    body = model
   }
   setModel(initial)
 
@@ -61,14 +65,20 @@ export function createCarView(
   function render(alpha: number): void {
     group.position.lerpVectors(previousPosition, position, alpha)
     group.quaternion.slerpQuaternions(previousRotation, rotation, alpha)
-    for (const node of wheels) {
-      const { wheel, spin, drop } = node.userData as { wheel: number; spin: number; drop: number }
+    // Hjulens höjd i modellens mått, räknat som för fysikens hjulradie.
+    const heights = wheels.map((node) => {
+      const { wheel } = node.userData as { wheel: number }
       const mount = car.vehicle.wheelChassisConnectionPointCs(wheel)!
-      const length = car.vehicle.wheelSuspensionLength(wheel)!
-      node.position.y = (mount.y - length) / CAR_SCALE - drop
+      return (mount.y - car.vehicle.wheelSuspensionLength(wheel)!) / CAR_SCALE
+    })
+    const lift = bodyLift(heights.map((height) => height - AXLE_HEIGHT))
+    body.position.y = lift * CAR_SCALE
+    wheels.forEach((node, i) => {
+      const { wheel, spin, drop } = node.userData as { wheel: number; spin: number; drop: number }
+      node.position.y = heights[i] - drop - lift
       node.rotation.y = car.vehicle.wheelSteering(wheel)!
       node.rotation.x = car.vehicle.wheelRotation(wheel)! * spin
-    }
+    })
   }
 
   return { group, setModel, capture, snap, render }

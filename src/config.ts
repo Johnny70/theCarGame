@@ -7,17 +7,17 @@ export const ROAD_SCALE = 20 // även vägens bredd i meter
 
 export const CAR = {
   mass: 150,
-  engineForce: 1400, // per bakhjul
+  engineForce: 2200, // per bakhjul
   reverseForce: 500,
-  topSpeed: 55, // m/s, ca 200 km/h
+  topSpeed: 78, // m/s, ca 280 km/h
   reverseTopSpeed: 12,
-  brakeImpulse: 16, // per hjul och fysiksteg
+  brakeImpulse: 26, // per hjul och fysiksteg
   rollingBrake: 0.6, // motorbroms när inget trycks ned
-  steerLow: 0.55, // radianer vid stillastående
-  steerHigh: 0.13, // radianer vid toppfart
-  steerSpeed: 3.5, // hur fort ratten vrids, radianer/s
-  grip: 2.6,
-  handbrakeRearGrip: 1.1,
+  steerLow: 0.5, // radianer vid stillastående
+  steerHigh: 0.085, // radianer vid toppfart
+  steerSpeed: 2.2, // hur fort ratten vrids in, radianer/s; lägre ger mjukare svar
+  steerReturn: 5, // och hur fort den går tillbaka mot mitten
+  grip: 3.2,
   sideStiffness: 1,
   downforce: 0.25, // nedåtkraft per m/s och kg
   suspensionRest: 0.35,
@@ -28,7 +28,7 @@ export const CAR = {
 
 export const ENGINE = {
   topSpeed: CAR.topSpeed,
-  gearTops: [11, 19, 27, 36, 45, CAR.topSpeed], // m/s där varje växel tar slut; korta låga växlar
+  gearTops: [16, 27, 39, 51, 64, CAR.topSpeed], // m/s där varje växel tar slut; korta låga växlar
   idleRpm: 0.2, // varvtal anges 0–1
   shiftRpm: 0.5, // varvtal direkt efter uppväxling
   flare: 0.1, // så mycket varvar motorn upp direkt när gasen trycks ned
@@ -85,6 +85,11 @@ export const RACE = {
 }
 
 
+export const SPEED_FEEL = {
+  extraFov: 14, // grader vidare synfält vid toppfart
+  shake: 0.05, // meter kameraskakning vid toppfart
+  from: 0.5, // andel av toppfarten där skakningen börjar
+}
 export const CAMERA = {
   distance: 8, // bakom bilen under körning
   height: 3.5,
@@ -116,4 +121,38 @@ export const START_BOOST = {
   acceleration: 12, // extra m/s² vid 100 %
   seconds: 1.2,
   revRpm: 0.85, // varvtal när man gasar på stället före start
+}
+
+export const GAMEPAD = {
+  stickDeadzone: 0.12, // glapp runt spakens mitt
+  stickCurve: 1.5, // 1 = rak, högre = finare nära mitten
+  triggerDeadzone: 0.05,
+  menuStick: 0.6, // så långt spaken förs för att flytta i menyn
+}
+
+export const PEDAL_PRESSED = 0.1 // så mycket gas räknas som att föraren gasar (start och motorljud)
+
+// Arkadhjälp: så snett får bilen som mest stå mot färdriktningen, så att en sladd inte blir en snurr.
+export const DRIFT = {
+  maxAngle: 0.45, // radianer, ca 26°
+  correction: 6, // hur bestämt bilen vrids tillbaka över gränsen, 1/s
+  minSpeed: 8, // m/s; under det får bilen vridas fritt
+  wallPause: 0.4, // sekunder utan drift efter att bilen nuddat sargen
+  angle: 0.38, // radianer, ca 22°; så snett står bilen i en drift med fullt rattutslag
+  turnRate: 1.5, // radianer/s; så fort svänger färdriktningen i en drift med fullt rattutslag
+  response: 8, // hur snabbt nosen ställer in sig i driftvinkeln, 1/s
+  sideStiffness: 0.05, // däcken släpper nästan i sidled, så att driften får bestämma
+}
+
+export const DRIFT_BOOST = {
+  angle: 0.15, // radianer; så snett måste bilen stå för att ladda
+  minSeconds: 0.4, // kortare sladdar ger ingenting
+  fullSeconds: 1.2, // så lång sladd ger full skjuts
+  seconds: 1.5, // full skjuts varar så länge
+  acceleration: 14, // m/s²
+  crashImpact: 3, // en hårdare smäll än så tar bort laddningen
+}
+
+export const RIDE = {
+  maxWheelRise: 0.006, // så långt får ett hjul gå upp i karossen, i modellens mått
 }
