@@ -1,0 +1,30 @@
+.lil-gui.lab {
+  left: 24px;
+  right: auto;
+  top: 170px;
+  max-height: calc(100vh - 220px);
+  overflow-y: auto;
+  text-shadow: none;
+}
+
+.menu-open .lil-gui.lab {
+  display: none;
+}
+
+#lab-meter {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: #10141ccc;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+#lab-meter[hidden],
+.menu-open #lab-meter {
+  display: none;
+}

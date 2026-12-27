@@ -34,6 +34,13 @@ export function countdownPose(total: number, remaining: number): CameraPose {
   return introPose((total - remaining) / (total - CAMERA.settleSeconds))
 }
 
+export const WARMUP_POSE: CameraPose = {
+  angle: CAMERA.warmupAngle,
+  distance: CAMERA.warmupDistance,
+  height: CAMERA.warmupHeight,
+  lookAhead: 0,
+}
+
 /** Långsam rundtur bakom menyn. */
 export function menuPose(seconds: number): CameraPose {
   return {

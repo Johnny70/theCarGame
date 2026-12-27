@@ -7,6 +7,7 @@ export interface Music {
   /** Allt ljud avstängt (M), oberoende av om musiken är vald. */
   setMuted(muted: boolean): void
   toggle(): void
+  playing(): boolean
 }
 
 function loadChoice(): boolean {
@@ -29,26 +30,24 @@ export function createMusic(onChange: (enabled: boolean) => void): Music {
   audio.addEventListener('error', () => console.error('Kunde inte ladda musiken', audio.error))
   let enabled = loadChoice()
   let muted = false
-  let unlocked = false
 
   function sync(): void {
-    const wanted = unlocked && enabled && !muted && !document.hidden
+    const wanted = enabled && !muted && !document.hidden
     if (wanted && audio.paused) {
       audio.play().catch((error) => console.warn('Kunde inte spela musiken', error))
     } else if (!wanted && !audio.paused) {
       audio.pause()
     }
   }
-  const unlock = (): void => {
-    unlocked = true
-    sync()
-  }
-  addEventListener('keydown', unlock)
-  addEventListener('pointerdown', unlock)
+  // Spärrar webbläsaren ljudet vid start lyckas uppspelningen vid första klicket eller tangenten.
+  addEventListener('keydown', sync)
+  addEventListener('pointerdown', sync)
   document.addEventListener('visibilitychange', sync)
   onChange(enabled)
+  sync()
 
   return {
+    playing: () => !audio.paused,
     setInMenu(inMenu) {
       const volume = inMenu ? MUSIC.menuVolume : MUSIC.raceVolume
       if (audio.volume !== volume) audio.volume = volume

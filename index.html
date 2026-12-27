@@ -9,8 +9,45 @@
   <body>
     <div id="app"></div>
     <div id="hud">
-      <div>Esc: meny · R: börja om</div>
-      <canvas id="tachometer" aria-label="Varvräknare"></canvas>
+      <canvas id="minimap" aria-label="Karta över banan"></canvas>
+      <div id="gauges">
+        <div class="gauge" data-gauge="water"><i></i><span>VATTEN</span></div>
+        <div class="gauge" data-gauge="oil"><i></i><span>OLJA</span></div>
+        <div class="gauge" data-gauge="pressure"><i></i><span>TRYCK</span></div>
+        <div class="gauge" data-gauge="fuel"><i></i><span>BENSIN</span></div>
+      </div>
+      <div id="rev">
+        <div id="drift" hidden aria-label="Driftskjuts"><span></span></div>
+        <div id="shift-lights" aria-hidden="true"></div>
+        <canvas id="tachometer" aria-label="Varvräknare"></canvas>
+      </div>
+      <div id="gadgets">
+        <div id="lamps">
+          <span data-lamp="sladd">SLADD</span>
+          <span data-lamp="luft">LUFT</span>
+          <span data-lamp="small">SMÄLL</span>
+          <span data-lamp="fika">FIKA</span>
+          <span data-lamp="bensin">BENSIN</span>
+          <span data-lamp="varm">VARM</span>
+          <span data-lamp="dack">DÄCK</span>
+        </div>
+        <div id="g-meter" aria-label="G-mätare"><i id="g-dot"></i></div>
+        <div id="cassette" aria-label="Bandspelare"><i></i><span>BLANDBAND -77</span><i></i></div>
+      </div>
+      <div id="controls">
+        <div id="driving">
+          <div class="pedal" id="pedal-brake"><b></b></div>
+          <div id="wheel" aria-label="Ratt"></div>
+          <div class="pedal" id="pedal-gas"><b></b></div>
+        </div>
+        <div id="switches">
+          <button type="button" data-switch="sound">LJUD</button>
+          <button type="button" data-switch="music">MUSIK</button>
+          <button type="button" data-switch="pops">SMÄLL</button>
+          <button type="button" data-switch="restart">OMSTART</button>
+          <button type="button" data-switch="menu">MENY</button>
+        </div>
+      </div>
     </div>
     <div id="race">
       <div id="race-time">0:00.00</div>
@@ -23,8 +60,13 @@
         <dd id="race-target"></dd>
       </dl>
     </div>
-    <canvas id="minimap" aria-label="Karta över banan"></canvas>
-    <div id="drift" hidden aria-label="Driftskjuts"><span></span></div>
+    <div id="sound-hint" hidden>🔇 Klicka eller tryck på en tangent för ljud</div>
+    <div id="warmup" hidden>
+      <strong>VÄRM DÄCKEN <span id="warmup-time"></span></strong>
+      <p>Vifta på ratten för framdäcken · Gasa för bakdäcken · Stanna i det gröna</p>
+      <div class="axle" data-axle="front"><span>FRAM</span><b><i></i></b></div>
+      <div class="axle" data-axle="rear"><span>BAK</span><b><i></i></b></div>
+    </div>
     <div id="banner" role="status"></div>
     <div id="result" hidden>
       <div id="result-medal"></div>
@@ -40,12 +82,13 @@
       <p id="menu-best"></p>
       <ul id="menu-medals"></ul>
       <button id="menu-car" type="button">Bil</button>
+      <button id="menu-drift" type="button">Sladd</button>
       <button id="menu-resume" type="button" hidden>Fortsätt</button>
       <button id="menu-start" type="button">Kör</button>
+      <button id="menu-tyres" type="button">Värm däcken och kör</button>
       <button id="menu-sound" type="button">Ljud: på (M)</button>
       <button id="menu-music" type="button">Musik: på</button>
-      <button id="menu-engine" type="button">Motor: V10 (N)</button>
-      <p class="keys">WASD eller pilar: kör · Mellanslag: handbroms<br />R: börja om · Esc: meny<br />Handkontroll: RT gas · LT broms · A handbroms · Y börja om · ☰ meny<br />I menyn: spak eller styrkors, A väljer, B tillbaka</p>
+      <p class="keys">WASD eller pilar: kör · Mellanslag: handbroms<br />Sladd Klassisk: nudda bromsen i en sväng · Kart: håll mellanslag / A i en sväng, släpp för turbo<br />R: börja om · Esc: meny<br />Handkontroll: RT gas · LT broms · A handbroms · Y börja om · ☰ meny<br />I menyn: spak eller styrkors, A väljer, B tillbaka</p>
     </div>
     <script type="module" src="/src/boot.ts"></script>
   </body>

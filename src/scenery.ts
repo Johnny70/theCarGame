@@ -39,7 +39,7 @@ function createCheckeredLine(gate: Gate): THREE.Mesh {
 }
 
 /** Banan och omgivningen. Marken är plan; bara ramperna behöver egen kollision. */
-export async function createScenery(scene: THREE.Scene, world: RAPIER.World, layout: Layout): Promise<void> {
+export async function createScenery(scene: THREE.Object3D, world: RAPIER.World, layout: Layout): Promise<void> {
   world.createCollider(RAPIER.ColliderDesc.cuboid(1500, 1, 1500).setTranslation(0, -1.07, 0))
   createRampColliders(world, layout)
 

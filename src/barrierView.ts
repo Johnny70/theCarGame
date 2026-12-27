@@ -7,7 +7,7 @@ const GROUND_Y = -0.09
 const PIECES_PER_COLOR = 3
 
 /** Ritar sargen med Kenneys barriärer, omväxlande röda och vita, som instanser. */
-export async function createBarrierView(scene: THREE.Scene, segments: readonly Segment[]): Promise<void> {
+export async function createBarrierView(scene: THREE.Object3D, segments: readonly Segment[]): Promise<void> {
   const models = await Promise.all(['barrierRed', 'barrierWhite'].map(async (n) => centered(await loadModel(n))))
   const place = new THREE.Object3D()
   const matrix = new THREE.Matrix4()

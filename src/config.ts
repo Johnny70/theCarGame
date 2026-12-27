@@ -28,8 +28,10 @@ export const CAR = {
 
 export const ENGINE = {
   topSpeed: CAR.topSpeed,
-  gearTops: [16, 27, 39, 51, 64, CAR.topSpeed], // m/s där varje växel tar slut; korta låga växlar
+  gearTops: [30, 47, 60, 70, CAR.topSpeed], // m/s; valda så att varje växel hinner sjunga i en dryg sekund
   idleRpm: 0.2, // varvtal anges 0–1
+  gearSeconds: 1.9, // så länge varvar en växel med full gas; arkad, så det följer inte farten
+  loadedMax: 0.92, // med hjulen i marken når motorn inte längre än så; i luften går den helt ut
   shiftRpm: 0.5, // varvtal direkt efter uppväxling
   flare: 0.1, // så mycket varvar motorn upp direkt när gasen trycks ned
   coastDrop: 0.05, // och sjunker när den släpps
@@ -41,25 +43,49 @@ export const ENGINE = {
 }
 
 export const ENGINE_SOUND = {
-  points: [1500, 2500, 3500, 4500, 5500, 6500, 7500, 8500], // varvtal med en slinga var i public/audio/engine
-  redlineRpm: 8700, // så högt låter motorn vid varvtal 1
   offLoadGain: 4, // förstärker motorbromsen, som simuleringen gör mycket svag
   shiftCut: 0.09, // sekunder utan gas vid uppväxling
 }
+
+/** Varvtal i rpm från `from` till `to` i steg om `step`; en slinga var i public/audio/engine. */
+const rpmSteps = (from: number, to: number, step: number): number[] =>
+  Array.from({ length: (to - from) / step + 1 }, (_, i) => from + i * step)
+
+// F1-ljudet (roarCore.ts) spelar slingor från en simulerad flat-12, uppskruvade.
+export const ROAR = {
+  loops: [3500, ...rpmSteps(4000, 12000, 1000)], // tomgången först; filer i engine/flat12
+  topRpm: 15000, // så högt skruvas slingorna upp
+  drive: 2.5, // mjuk klippning som ger surret
+  outputGain: 0.89,
+  volume: 0.9,
+}
+
+export const ROAR_ENGINES = [
+  { id: 'dfv', pitch: 1 }, // V8-bilarna
+  { id: 'flat12', pitch: 1.08 }, // Ferrarin, lite ljusare
+] as const
+
+// Simulerade motorer (tools/engine-audio). redlineRpm är så högt de låter vid spelets varvtal 1.
+export const ENGINE_SOUNDS = [
+  { id: 'v10', volume: 1, idleRpm: 898, redlineRpm: 8700, points: rpmSteps(1500, 8500, 1000) },
+] as const
+
+export type EngineId = (typeof ROAR_ENGINES)[number]['id'] | (typeof ENGINE_SOUNDS)[number]['id']
+
 export const ENGINE_FX = {
   bassHz: 180,
-  bassGain: 5, // dB
+  bassGain: 1, // dB
   drive: 1.6, // mjuk mättnad som ger tryck
   echoSeconds: 0.35,
   echoVolume: 0.18,
-  popMinRpm: 0.6, // under detta varvtal knallar det inte
-  popVolume: 0.5,
+  popMinRpm: 0.55, // under detta varvtal knallar det inte
+  popVolume: 2.5, // smällen i avgasröret
+  popThump: 1.6, // och det dova slaget under
+  popDuck: 0.3, // så mycket av motorn hörs medan det smäller
+  popsOnLift: 5, // så många knallar minst när gasen släpps, plus lika många vid högsta varv
+  popsOnDownshift: 3,
+  popsOnUpshift: 1,
 }
-export const ENGINE_SOUNDS = [
-  { name: 'V10', folder: 'v10', idleRpm: 898 },
-  { name: 'V8', folder: 'v8', idleRpm: 1051 },
-]
-
 export const SOUND = {
   volume: 0.6,
   engineVolume: 1.6, // med gas
@@ -90,7 +116,78 @@ export const SPEED_FEEL = {
   shake: 0.05, // meter kameraskakning vid toppfart
   from: 0.5, // andel av toppfarten där skakningen börjar
 }
+export const DASHBOARD = {
+  liftView: 0.11, // så stor del av skärmhöjden lyfts bilden, så att brädan inte skymmer bilen
+  lights: 10, // växlingsljus
+  lightsFrom: 0.55, // varvtal då det första tänds
+  lightsFull: 0.92, // och då alla lyser
+  fullG: 2, // så många g når pricken kanten vid
+  needleSweep: 220, // grader mellan mätarens ändlägen
+  wheelTurn: 100, // grader ratten vrids vid fullt utslag
+}
+// Däckvärmningen före start.
+export const TYRES = {
+  limitSeconds: 6, // längre än så får det inte ta
+  holdSeconds: 0.5, // så länge båda ska vara gröna för att bli klar i förtid
+  rearSeconds: 1.8, // full gas från kall till kokt
+  rearCooling: 0.2, // per sekund utan gas
+  frontCooling: 0.1, // per sekund
+  flickHeat: 0.13, // värme per rattviftning
+  greenFrom: 0.62, // det gröna fältet, samma som i style.css
+  greenTo: 0.85,
+  bestGrip: 1.25,
+  cookedGrip: 0.85,
+}
+// Kartsladden, ett valbart alternativ till bromssnudden och driften.
+export const KART = {
+  minSpeed: 10, // m/s
+  minSteer: 0.3, // så mycket ratt väljer håll
+  lateSeconds: 0.3, // så länge efter hoppet får hållet väljas
+  angle: 0.4, // radianer, så snett står bilen
+  turnMid: 0.8, // radianer/s med ratten rakt
+  turnRange: 0.6, // så mycket ratten lägger till eller drar ifrån
+  response: 9, // hur snabbt nosen vrids in, 1/s
+  sideStiffness: 0.05,
+  tightBonus: 0.6, // en snäv sladd laddar så mycket fortare
+  levels: [0.7, 1.6, 2.8], // sekunder till blå, orange och lila
+  boostSeconds: [0.6, 1.1, 1.8],
+  acceleration: 22, // m/s²
+  hopSeconds: 0.25,
+  hopHeight: 0.35, // meter
+}
+export const SPARKS = {
+  count: 80,
+  size: 0.09, // meter
+  seconds: 0.3,
+  perSecond: 60, // per bakhjul
+  colors: [0x3aa0ff, 0xff9a1f, 0xc25bff],
+}
+export const SKID = {
+  segments: 1200, // bitar innan de äldsta försvinner
+  width: 0.5, // meter
+  minLength: 0.25,
+  maxLength: 5,
+  opacity: 0.55,
+}
+export const SMOKE = {
+  puffs: 90,
+  seconds: 1.1,
+  size: 2.2, // meter
+  opacity: 0.55,
+  perSecond: 30, // puffar per bakhjul
+  launchSpeed: 14, // m/s; under det spinner hjulen loss med gasen i botten
+}
+export const GAUGES = {
+  cold: 0.2, // där temperaturmätarna vilar
+  waterSeconds: 8, // hur trögt vattnet blir varmt
+  oilSeconds: 20,
+  coolingSpeed: 60, // m/s då fartvinden kyler som mest
+  tankSeconds: 150, // så länge räcker tanken med full gas; bara till mätaren
+}
 export const CAMERA = {
+  warmupAngle: 1.95, // radianer från nosen; snett bakifrån så att röken syns
+  warmupDistance: 6.5,
+  warmupHeight: 2.2,
   distance: 8, // bakom bilen under körning
   height: 3.5,
   lookAhead: 4,
@@ -128,11 +225,42 @@ export const GAMEPAD = {
   stickCurve: 1.5, // 1 = rak, högre = finare nära mitten
   triggerDeadzone: 0.05,
   menuStick: 0.6, // så långt spaken förs för att flytta i menyn
+  menuRelease: 0.35, // och så nära mitten den ska tillbaka före nästa steg
 }
 
 export const PEDAL_PRESSED = 0.1 // så mycket gas räknas som att föraren gasar (start och motorljud)
 
 // Arkadhjälp: så snett får bilen som mest stå mot färdriktningen, så att en sladd inte blir en snurr.
+// Nudda bromsen i en sväng. Allt går att prova fram i labbet (T); 0/1 betyder av/på.
+export const TAP_DRIFT = {
+  // Start
+  minSpeed: 8, // m/s; under det ingen sladd
+  minSteer: 0.2, // så mycket ratt krävs
+  tapSeconds: 0.35, // längre än så utan gas räknas som inbromsning
+  waitSeconds: 0.6, // så länge väntar sladden på gasen
+  // Slut
+  needSteer: 1, // släppt ratt avslutar
+  needGas: 1, // släppt gas avslutar
+  maxSeconds: 0, // längsta sladd, 0 = ingen gräns
+  // Beteende
+  angle: 0.17, // radianer, ca 10°
+  turnRate: 2.1, // radianer/s med fullt rattutslag; vanlig styrning ger ca 1,7
+  steerControl: 1, // 1: ratten bestämmer hur snävt, 0: alltid lika snävt
+  attack: 8, // hur snabbt nosen vrids in, 1/s
+  release: 0, // sekunder att räta upp efteråt
+  kick: 0, // extra vridning i starten, radianer/s
+  sideStiffness: 0.05, // däckens sidgrepp under sladden
+  speedChange: 0, // m/s² under sladden, minus bromsar
+  exitBoost: 0, // m/s² efter sladden
+  exitSeconds: 0.6,
+  // Syns och hörs, påverkar inte körningen
+  visualAngle: 0, // bilen ritas så här mycket snedare, radianer
+  lean: 0, // karossen kränger utåt, radianer
+  cameraSwing: 0, // kameran svänger ut så att sidan syns, radianer
+  shake: 0, // kameraskakning i sladden, meter
+  screech: 1, // så många gånger mer däckskrik
+}
+
 export const DRIFT = {
   maxAngle: 0.45, // radianer, ca 26°
   correction: 6, // hur bestämt bilen vrids tillbaka över gränsen, 1/s

@@ -6,35 +6,174 @@ body {
   text-shadow: 0 1px 3px #000a;
 }
 
+/* Instrumentbrädan ligger under bilen. */
 #hud {
+  --dash: clamp(130px, 25vh, 230px);
   position: fixed;
-  inset: auto 24px 16px 24px;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
-  justify-content: space-between;
   align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  width: min(1180px, calc(100vw - 24px));
+  box-sizing: border-box;
+  padding: 8px 18px;
+  border: 2px solid #ffffff38;
+  border-radius: 46px 46px 14px 14px;
+  background:
+    repeating-linear-gradient(45deg, #ffffff08 0 3px, #0000 3px 6px),
+    linear-gradient(#262a31f0, #0c0e11f5);
+}
+
+#rev {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
 }
 
 #tachometer {
-  width: 240px;
-  height: 240px;
+  width: var(--dash);
+  height: var(--dash);
   text-shadow: none;
 }
 
 #minimap {
-  position: fixed;
-  top: 16px;
-  right: 24px;
-  width: 180px;
-  height: 180px;
+  width: calc(var(--dash) * 0.82);
+  height: calc(var(--dash) * 0.82);
+  border-radius: 50%;
+  background: #10141cdd;
+  border: 3px solid #ffffff40;
+}
+
+#shift-lights {
+  display: flex;
+  gap: 4px;
+}
+
+#shift-lights i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffffff1f;
+}
+
+#shift-lights i.lit {
+  background: #30d158;
+  box-shadow: 0 0 8px #30d158;
+}
+
+#shift-lights i.lit:nth-child(n + 6) {
+  background: #ffd60a;
+  box-shadow: 0 0 8px #ffd60a;
+}
+
+#shift-lights i.lit:nth-child(n + 9) {
+  background: #ff3b30;
+  box-shadow: 0 0 10px #ff3b30;
+}
+
+#shift-lights.flash {
+  animation: flash 0.14s steps(2) infinite;
+}
+
+@keyframes flash {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+#gadgets {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 132px;
+  height: var(--dash);
+}
+
+#lamps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  width: 100%;
+}
+
+#lamps span {
+  padding: 2px 0;
+  border-radius: 5px;
+  background: #ffffff14;
+  color: #ffffff50;
+  font: 800 11px system-ui, sans-serif;
+  text-align: center;
+  text-shadow: none;
+}
+
+#lamps span.lit {
+  background: #ff9f0a;
+  color: #10141c;
+  box-shadow: 0 0 10px #ff9f0a;
+}
+
+#g-meter {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 2px solid #ffffff40;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff30 1px, #10141cdd 2px 12px, #ffffff20 13px, #10141cdd 14px);
+}
+
+#g-dot {
+  position: absolute;
+  top: calc(50% - 5px);
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #29d3ff;
+}
+
+#cassette {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px;
+  border-radius: 6px;
+  background: #d9c7a0;
+  color: #3a2a18;
+  font: 800 9px system-ui, sans-serif;
+  text-shadow: none;
+}
+
+#cassette i {
+  width: 14px;
+  height: 14px;
+  border: 3px dashed #3a2a18;
+  border-radius: 50%;
+}
+
+#cassette.playing i {
+  animation: reel 1.2s linear infinite;
+}
+
+@keyframes reel {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 #drift {
-  position: fixed;
-  bottom: 48px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 260px;
-  height: 14px;
+  width: 200px;
+  height: 10px;
   overflow: hidden;
   border: 2px solid #fff8;
   border-radius: 9px;
@@ -57,6 +196,22 @@ body {
 
 #drift.boosting span {
   background: #ff9f0a;
+}
+
+#sound-hint {
+  position: fixed;
+  bottom: calc(clamp(130px, 25vh, 230px) + 80px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border: 2px solid #ffd60a;
+  border-radius: 8px;
+  background: #10141cdd;
+  white-space: nowrap;
+}
+
+#sound-hint[hidden] {
+  display: none;
 }
 
 #race,
@@ -197,7 +352,6 @@ body {
 /* Bakom menyn visas bara bilen. */
 .menu-open #race,
 .menu-open #drift,
-.menu-open #minimap,
 .menu-open #banner,
 .menu-open #result,
 .menu-open #hud {
@@ -220,4 +374,192 @@ body {
   background: #29d3ff;
   color: #10141c;
   text-shadow: none;
+}
+
+#gauges {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.gauge {
+  position: relative;
+  width: calc(var(--dash) * 0.47);
+  height: calc(var(--dash) * 0.47);
+  border: 2px solid #c9ced6;
+  border-radius: 50%;
+  box-sizing: border-box;
+  background: radial-gradient(circle, #1b1f26 62%, #000 100%);
+}
+
+/* Visaren vrids runt mitten. */
+.gauge i {
+  position: absolute;
+  left: calc(50% - 1px);
+  bottom: 50%;
+  width: 2px;
+  height: 38%;
+  background: #ff9f0a;
+  transform-origin: 50% 100%;
+}
+
+.gauge span {
+  position: absolute;
+  inset: auto 0 14%;
+  font: 800 9px system-ui, sans-serif;
+  text-align: center;
+}
+
+#controls {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  height: var(--dash);
+}
+
+#driving {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.pedal {
+  display: flex;
+  align-items: flex-end;
+  width: 12px;
+  height: 100%;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #ffffff1f;
+}
+
+.pedal b {
+  width: 100%;
+  height: 0;
+}
+
+#pedal-gas b {
+  background: #30d158;
+}
+
+#pedal-brake b {
+  background: #ff3b30;
+}
+
+/* Ratt med tre ekrar och gul markering högst upp. */
+#wheel {
+  width: calc(var(--dash) * 0.42);
+  height: calc(var(--dash) * 0.42);
+  border: 7px solid #111;
+  border-top-color: #ffd60a;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #ffffff50;
+  background:
+    linear-gradient(#0000 46%, #b8bec7 46% 54%, #0000 54%),
+    linear-gradient(90deg, #0000 46%, #b8bec7 46% 54%, #0000 54%) bottom / 100% 50% no-repeat;
+}
+
+#switches {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+#switches button {
+  padding: 5px 10px;
+  border: 2px solid #ffffff40;
+  border-bottom-width: 4px;
+  border-radius: 5px;
+  background: #1b1f26;
+  color: #ffffff90;
+  font: 800 10px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+#switches button.on {
+  border-color: #30d158;
+  color: #fff;
+}
+
+#switches button:active {
+  transform: translateY(2px);
+}
+
+/* Smala fönster: bara det viktigaste. */
+@media (max-width: 900px) {
+  #gauges,
+  #controls {
+    display: none;
+  }
+
+  #hud {
+    width: auto;
+  }
+}
+
+/* Däckvärmningen: kall till vänster, grönt fält att stanna i, kokt till höger. */
+#warmup {
+  position: fixed;
+  top: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(520px, 90vw);
+  padding: 14px 22px 18px;
+  border-radius: 14px;
+  background: #10141ce0;
+  text-align: center;
+}
+
+/* Nedräkningen får vänta tills värmningen är klar. */
+#warmup:not([hidden]) ~ #banner {
+  visibility: hidden;
+}
+
+#warmup[hidden] {
+  display: none;
+}
+
+#warmup strong {
+  font-size: 30px;
+  font-style: italic;
+}
+
+#warmup p {
+  margin: 4px 0 10px;
+  font-size: 14px;
+}
+
+.axle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  font-weight: 800;
+}
+
+.axle span {
+  width: 52px;
+}
+
+.axle b {
+  position: relative;
+  flex: 1;
+  height: 20px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #2f6fdd 0 40%, #ffd60a 40% 62%, #30d158 62% 85%, #ff3b30 85%);
+}
+
+.axle i {
+  position: absolute;
+  top: -4px;
+  width: 6px;
+  height: 28px;
+  margin-left: -3px;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: 0 0 6px #000;
 }

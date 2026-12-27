@@ -114,3 +114,20 @@ test('start från menyn kan ha en längre nedräkning', () => {
   }
   assert.equal(tones, 5)
 })
+
+test('ett försök med labbvärden blir aldrig rekord', () => {
+  let tuned = true
+  const race = createRace(START_GATE, CHECKPOINTS, 1, null, () => !tuned)
+  const finish = (): void => {
+    race.restart(1)
+    race.step({ x: 0, z: 0 }, { x: 0, z: 0 }, POSE, 1)
+    for (const gate of [...CHECKPOINTS, START_GATE]) pass(race, gate)
+  }
+  finish()
+  assert.equal(race.state().phase, 'finished')
+  assert.equal(race.state().best, null)
+  assert.equal(race.state().record, false)
+  tuned = false
+  finish()
+  assert.ok(race.state().best)
+})

@@ -28,5 +28,15 @@ test('avtryckarna gasar och bromsar steglöst', () => {
 test('styrkorset styr fullt ut och flyttar i menyn', () => {
   const state = readPad(pad({ 15: 1 }))
   assert.equal(state.steer, -1)
-  assert.ok(state.next && !state.previous)
+  assert.ok(state.right && !state.left)
+})
+
+test('spaken fladdrar inte vid tröskeln, och bara en axel räknas', () => {
+  const pushed = readPad(pad({}, [0, 0.7]))
+  assert.ok(pushed.down)
+  assert.ok(readPad(pad({}, [0, 0.5]), pushed).down, 'fortfarande hållen')
+  assert.ok(!readPad(pad({}, [0, 0.5])).down, 'inte ett nytt tryck')
+  assert.ok(!readPad(pad({}, [0, 0.2]), pushed).down)
+  const diagonal = readPad(pad({}, [0.7, 0.9]))
+  assert.ok(diagonal.down && !diagonal.right)
 })

@@ -3,8 +3,8 @@ import { ENGINE_FX } from './config.ts'
 
 export interface EngineFx {
   input: AudioNode
-  /** Några knallar, till exempel när gasen släpps på höga varv. */
-  pops(count: number): void
+  /** Några knallar, till exempel när gasen släpps. Svarar med hur länge de håller på, i sekunder. */
+  pops(count: number): number
 }
 
 /** Kort, tonande brus som efterklangen räknas fram ur. */
@@ -18,7 +18,8 @@ function echoImpulse(context: BaseAudioContext): AudioBuffer {
   return impulse
 }
 
-export function createEngineFx(context: BaseAudioContext, output: AudioNode, noise: AudioBuffer): EngineFx {
+/** Knallarna går förbi motorkanalen, så att de kan höras över motorn. */
+export function createEngineFx(context: BaseAudioContext, output: AudioNode, noise: AudioBuffer, popOutput: AudioNode): EngineFx {
   const input = context.createGain()
   const bass = context.createBiquadFilter()
   bass.type = 'lowshelf'
@@ -36,29 +37,49 @@ export function createEngineFx(context: BaseAudioContext, output: AudioNode, noi
   input.connect(bass).connect(shaper).connect(output)
   shaper.connect(echo).connect(wet).connect(output)
 
-  function pop(time: number): void {
-    const source = context.createBufferSource()
-    source.buffer = noise
+  // Mjuk klippning: smällen blir skitig i stället för att spraka, hur hög den än är.
+  const popBus = context.createWaveShaper()
+  popBus.curve = Float32Array.from({ length: 1024 }, (_, i) => 0.75 * Math.tanh(3 * (i / 511.5 - 1)))
+  popBus.connect(popOutput)
+  popBus.connect(echo)
+
+  /** En smäll: ett skarpt brusknäpp och under det ett slag som faller i ton. */
+  function pop(time: number, strength: number): void {
+    const crack = context.createBufferSource()
+    crack.buffer = noise
     const filter = context.createBiquadFilter()
     filter.type = 'bandpass'
-    filter.frequency.value = 300 + Math.random() * 900
-    filter.Q.value = 1.2
-    const gain = context.createGain()
-    gain.gain.setValueAtTime(ENGINE_FX.popVolume * (0.5 + Math.random()), time)
-    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.07)
-    source.connect(filter).connect(gain).connect(input)
-    source.start(time, Math.random())
-    source.stop(time + 0.08)
+    filter.frequency.value = 500 + Math.random() * 1800
+    filter.Q.value = 0.9
+    const crackGain = context.createGain()
+    crackGain.gain.setValueAtTime(ENGINE_FX.popVolume * strength * 2, time)
+    crackGain.gain.exponentialRampToValueAtTime(0.001, time + 0.03 + Math.random() * 0.05)
+    crack.connect(filter).connect(crackGain).connect(popBus)
+    crack.start(time, Math.random())
+    crack.stop(time + 0.1)
+
+    const thump = context.createOscillator()
+    thump.frequency.setValueAtTime(160, time)
+    thump.frequency.exponentialRampToValueAtTime(45, time + 0.09)
+    const thumpGain = context.createGain()
+    thumpGain.gain.setValueAtTime(ENGINE_FX.popThump * strength, time)
+    thumpGain.gain.exponentialRampToValueAtTime(0.001, time + 0.11)
+    thump.connect(thumpGain).connect(popBus)
+    thump.start(time)
+    thump.stop(time + 0.12)
   }
 
   return {
     input,
     pops(count) {
       let time = context.currentTime
+      const start = time
       for (let i = 0; i < count; i++) {
-        time += 0.03 + Math.random() * 0.11
-        pop(time)
+        // Ojämna mellanrum och styrkor; första smällen är störst.
+        time += i === 0 ? 0.02 : 0.025 + Math.random() ** 2 * 0.2
+        pop(time, i === 0 ? 1 : 0.3 + Math.random() * 0.6)
       }
+      return time - start + 0.1
     },
   }
 }

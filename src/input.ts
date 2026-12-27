@@ -1,5 +1,6 @@
 import type { CarInput } from './car.ts'
 import { type PadState, readPad } from './gamepad.ts'
+import type { Direction } from './menuNav.ts'
 
 const BINDINGS = {
   throttle: ['KeyW', 'ArrowUp'],
@@ -12,22 +13,26 @@ const BINDINGS = {
 interface Actions {
   reset(): void
   toggleSound(): void
-  nextEngine(): void
   toggleMenu(): void
   isMenuOpen(): boolean
-  menuMove(step: 1 | -1): void
+  menuMove(direction: Direction): void
   menuSelect(): void
+  toggleLab(): void
+  compareLab(): void
 }
 
 /** Returnerar en funktion som anropas en gång per bildruta. Tangentbord och handkontroll fungerar samtidigt. */
 export function createInput(actions: Actions): () => CarInput {
   const pressed = new Set<string>()
   addEventListener('keydown', (e) => {
+    // Skriver man i ett textfält ska tangenterna inte styra spelet.
+    if (e.target instanceof HTMLInputElement) return
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault()
     if (e.code === 'KeyR' && !e.repeat) actions.reset()
     if (e.code === 'KeyM' && !e.repeat) actions.toggleSound()
-    if (e.code === 'KeyN' && !e.repeat) actions.nextEngine()
     if (e.code === 'Escape' && !e.repeat) actions.toggleMenu()
+    if (e.code === 'KeyT' && !e.repeat) actions.toggleLab()
+    if (e.code === 'KeyB' && !e.repeat) actions.compareLab()
     pressed.add(e.code)
   })
   addEventListener('keyup', (e) => pressed.delete(e.code))
@@ -36,16 +41,17 @@ export function createInput(actions: Actions): () => CarInput {
   let previous: PadState | null = null
   function pollPad(): PadState | null {
     const pad = navigator.getGamepads().find((p) => p !== null)
-    const state = pad ? readPad(pad) : null
+    const state = pad ? readPad(pad, previous) : null
     if (state) {
       // Bara nya tryck räknas, så att en hållen knapp inte upprepas.
-      const tapped = (name: 'restart' | 'menu' | 'select' | 'back' | 'previous' | 'next'): boolean =>
+      const tapped = (name: 'restart' | 'menu' | 'select' | 'back' | 'up' | 'down' | 'left' | 'right' | 'lab' | 'compare'): boolean =>
         state[name] && !previous?.[name]
+      if (tapped('lab')) actions.toggleLab()
+      if (tapped('compare')) actions.compareLab()
       if (tapped('menu')) actions.toggleMenu()
       else if (actions.isMenuOpen()) {
         if (tapped('back')) actions.toggleMenu()
-        if (tapped('previous')) actions.menuMove(-1)
-        if (tapped('next')) actions.menuMove(1)
+        for (const direction of ['up', 'down', 'left', 'right'] as const) if (tapped(direction)) actions.menuMove(direction)
         if (tapped('select')) actions.menuSelect()
       } else if (tapped('restart')) actions.reset()
     }

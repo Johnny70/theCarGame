@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { test } from 'node:test'
-import { ENGINE, ENGINE_SOUND, ENGINE_SOUNDS, SOUND } from '../src/config.ts'
-import { loopWeights, realRpm, skidAmount } from '../src/soundModel.ts'
+import { ENGINE, ENGINE_FX, ENGINE_SOUNDS, ROAR, SOUND } from '../src/config.ts'
+import { loopWeights, popCount, realRpm, skidAmount } from '../src/soundModel.ts'
 
 test('däcken skriker bara vid sladd', () => {
   assert.equal(skidAmount(0), 0)
@@ -12,9 +12,9 @@ test('däcken skriker bara vid sladd', () => {
 })
 
 test('spelets varvtal går från tomgång till rödlinje', () => {
-  assert.equal(realRpm(ENGINE.idleRpm, 900), 900)
-  assert.equal(realRpm(0, 900), 900)
-  assert.equal(realRpm(1, 900), ENGINE_SOUND.redlineRpm)
+  assert.equal(realRpm(ENGINE.idleRpm, 900, 9000), 900)
+  assert.equal(realRpm(0, 900, 9000), 900)
+  assert.equal(realRpm(1, 900, 9000), 9000)
 })
 
 test('slingorna tonas över med jämn effekt', () => {
@@ -28,8 +28,22 @@ test('slingorna tonas över med jämn effekt', () => {
 })
 
 test('varje motor har alla sina ljudfiler', () => {
-  for (const { folder } of ENGINE_SOUNDS) {
-    const files = ['idle', ...ENGINE_SOUND.points.flatMap((rpm) => [`on-${rpm}`, `off-${rpm}`])]
-    for (const file of files) assert.ok(existsSync(`public/audio/engine/${folder}/${file}.wav`), `${folder}/${file}`)
+  for (const { id, points } of ENGINE_SOUNDS) {
+    const files = ['idle', ...points.flatMap((rpm) => [`on-${rpm}`, `off-${rpm}`])]
+    for (const file of files) assert.ok(existsSync(`public/audio/engine/${id}/${file}.wav`), `${id}/${file}`)
   }
+  ROAR.loops.forEach((rpm, i) => {
+    const file = `public/audio/engine/flat12/${i === 0 ? 'idle' : `on-${rpm}`}.wav`
+    assert.ok(existsSync(file), file)
+  })
+})
+
+test('det smäller när gasen släpps och vid växling på höga varv', () => {
+  const gas = { throttle: true, gear: 3 }
+  const lift = { throttle: false, gear: 3 }
+  assert.ok(popCount(gas, lift, 1) > popCount(gas, lift, 0.7))
+  assert.equal(popCount(lift, { throttle: false, gear: 2 }, 0.8), ENGINE_FX.popsOnDownshift)
+  assert.equal(popCount(gas, { throttle: true, gear: 4 }, 0.8), ENGINE_FX.popsOnUpshift)
+  assert.equal(popCount(gas, lift, 0.3), 0, 'inte på låga varv')
+  assert.equal(popCount(gas, gas, 1), 0)
 })

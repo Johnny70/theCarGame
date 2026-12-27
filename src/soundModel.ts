@@ -1,4 +1,4 @@
-import { ENGINE, ENGINE_SOUND, SOUND } from './config.ts'
+import { ENGINE, ENGINE_FX, SOUND } from './config.ts'
 
 /** Hur mycket däcken skriker (0–1) utifrån farten i sidled i m/s. */
 export function skidAmount(slip: number): number {
@@ -6,10 +6,28 @@ export function skidAmount(slip: number): number {
   return Math.min(Math.max(amount, 0), 1)
 }
 
+interface PedalState {
+  throttle: boolean
+  gear: number
+}
+
+/** Hur många eftertändningar det ska smälla när gasen eller växeln ändras. */
+export function popCount(before: PedalState, now: PedalState, rpm: number): number {
+  if (rpm < ENGINE_FX.popMinRpm) return 0
+  if (before.throttle && !now.throttle) return ENGINE_FX.popsOnLift + Math.round(rpm * ENGINE_FX.popsOnLift)
+  if (!now.throttle && now.gear < before.gear && now.gear > 0) return ENGINE_FX.popsOnDownshift
+  if (now.throttle && now.gear > before.gear && before.gear > 0) return ENGINE_FX.popsOnUpshift
+  return 0
+}
+
+/** Spelets varvtal som andel av vägen från tomgång till rödlinje. */
+export function revProgress(rpm: number): number {
+  return Math.max((rpm - ENGINE.idleRpm) / (1 - ENGINE.idleRpm), 0)
+}
+
 /** Spelets varvtal (0–1) som motorljudets varvtal i rpm. */
-export function realRpm(rpm: number, idleRpm: number): number {
-  const progress = Math.max((rpm - ENGINE.idleRpm) / (1 - ENGINE.idleRpm), 0)
-  return idleRpm + progress * (ENGINE_SOUND.redlineRpm - idleRpm)
+export function realRpm(rpm: number, idleRpm: number, redlineRpm: number): number {
+  return idleRpm + revProgress(rpm) * (redlineRpm - idleRpm)
 }
 
 /**

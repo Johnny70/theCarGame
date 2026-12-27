@@ -34,25 +34,56 @@ test('start/stopp: av från början, på vid gas, av igen efter väntan', () => 
   assert.deepEqual(drivetrain(0, false, ENGINE.stopDelay), { running: false, rpm: 0, gear: 'N' })
 })
 
-test('motorn svarar på gasen även vid samma fart', () => {
+test('motorn svarar direkt på gasen', () => {
   const drivetrain = createDrivetrain()
-  const speed = (ENGINE.gearTops[1] + ENGINE.gearTops[2]) / 2 // mitt i trean
-  const settle = (pedal: boolean) => {
-    let rpm = 0
-    for (let i = 0; i < 120; i++) rpm = drivetrain(speed, pedal, 1 / 60).rpm
-    return rpm
+  const speed = (ENGINE.gearTops[1] + ENGINE.gearTops[2]) / 2
+  let off = 0
+  for (let i = 0; i < 120; i++) off = drivetrain(speed, false, 1 / 60).rpm
+  assert.ok(drivetrain(speed, true, 0.1).rpm > off + ENGINE.flare / 2)
+})
+
+test('med gas varvar varje växel lika länge, fast farten redan är uppe', () => {
+  const drivetrain = createDrivetrain()
+  const shifts: number[] = []
+  let gear = '1'
+  for (let frame = 1; frame <= 60 * 12; frame++) {
+    const state = drivetrain(ENGINE.topSpeed, true, 1 / 60)
+    if (state.gear !== gear) shifts.push(frame / 60)
+    gear = state.gear
   }
-  const on = settle(true)
-  const off = settle(false)
-  assert.ok(on - off > 0.1)
-  const first = drivetrain(speed, true, 0.1).rpm
-  assert.ok(first - off > (on - off) / 2, 'varvtalet ska stiga direkt')
+  assert.equal(gear, String(ENGINE.gearTops.length))
+  const later = shifts.slice(2).map((time, i) => time - shifts[i + 1])
+  for (const seconds of later) assert.ok(Math.abs(seconds - ENGINE.gearSeconds) < 0.1, `${seconds}`)
+})
+
+test('lådan springer inte ifrån en bil som knappt rör sig', () => {
+  const drivetrain = createDrivetrain()
+  let gear = ''
+  for (let i = 0; i < 600; i++) gear = drivetrain(3, true, 1 / 60).gear
+  assert.equal(gear, '2')
 })
 
 test('nedväxling ger en gasstöt', () => {
   const drivetrain = createDrivetrain()
-  const shift = ENGINE.gearTops[2]
-  for (let i = 0; i < 120; i++) drivetrain(shift + 0.1, false, 1 / 60)
-  const before = drivetrain(shift + 0.1, false, 1 / 60).rpm
-  assert.ok(drivetrain(shift - 0.1, false, 1 / 60).rpm > before + ENGINE.blip / 2)
+  const limit = ENGINE.gearTops[2]
+  for (let i = 0; i < 600; i++) drivetrain(limit + 0.1, true, 1 / 60)
+  let before = 0
+  for (let i = 0; i < 120; i++) before = drivetrain(limit + 0.1, false, 1 / 60).rpm
+  assert.ok(drivetrain(limit - 0.1, false, 1 / 60).rpm > before + ENGINE.blip / 2)
+})
+
+test('maxvarv nås bara när hjulen är i luften', () => {
+  const drivetrain = createDrivetrain()
+  let highest = 0
+  let rpm = 0
+  for (let i = 0; i < 60 * 30; i++) {
+    rpm = drivetrain(ENGINE.topSpeed, true, 1 / 60).rpm
+    highest = Math.max(highest, rpm)
+  }
+  assert.ok(highest <= ENGINE.loadedMax, `${highest}`)
+  assert.ok(rpm > ENGINE.loadedMax - 0.02, 'nära taket på en lång raksträcka')
+  for (let i = 0; i < 60; i++) rpm = drivetrain(ENGINE.topSpeed, true, 1 / 60, false, true).rpm
+  assert.ok(rpm > 0.99, 'helt ut i hoppet')
+  for (let i = 0; i < 60; i++) rpm = drivetrain(ENGINE.topSpeed, true, 1 / 60).rpm
+  assert.ok(rpm <= ENGINE.loadedMax + 0.005, 'tillbaka vid landningen')
 })

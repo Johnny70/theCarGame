@@ -47,6 +47,7 @@ export function createRace(
   checkpoints: readonly Gate[],
   laps: number,
   saved: Run | null = null,
+  recordable: () => boolean = () => true, // falskt för försök som inte får räknas
 ): Race {
   const fresh = (best: Run | null, seconds: number = RACE.countdownSeconds): RaceState => ({
     phase: 'countdown',
@@ -76,7 +77,7 @@ export function createRace(
     // Mållinjen passerades mitt i ett steg; inga mätpunkter får ligga efter sluttiden.
     while (samples.length > 1 && samples.at(-1)![0] >= time) samples.pop()
     samples.push([time, ...pose])
-    state.record = time <= MAX_RUN_SECONDS && (!state.best || time < state.best.time)
+    state.record = recordable() && time <= MAX_RUN_SECONDS && (!state.best || time < state.best.time)
     if (state.record) state.best = { time, splits, samples }
   }
 

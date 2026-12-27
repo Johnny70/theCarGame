@@ -1,37 +1,34 @@
 import RAPIER from '@dimforge/rapier3d-compat'
 import * as THREE from 'three'
-import { createBarriers } from './barriers.ts'
-import { createBarrierView } from './barrierView.ts'
-import { type CarInput, createCar } from './car.ts'
-import { countdownPose, menuPose } from './cameraPose.ts'
+import type { CarInput, DriftStyle } from './car.ts'
+import { countdownPose, menuPose, WARMUP_POSE } from './cameraPose.ts'
 import { CARS, findCar } from './cars/index.ts'
 import { createCarView } from './carView.ts'
-import { createCheckpointView } from './checkpointView.ts'
 import { createChaseCamera } from './chaseCamera.ts'
-import { DRIFT, DRIFT_BOOST, ENGINE, EXPLOSION, GRAVITY, PEDAL_PRESSED, PHYSICS_STEP, RACE } from './config.ts'
+import { DRIFT, DRIFT_BOOST, ENGINE, EXPLOSION, PEDAL_PRESSED, CAR_SCALE, PHYSICS_STEP, RACE, SPARKS, SMOKE, TAP_DRIFT, TYRES } from './config.ts'
 import { createDriftBoost } from './driftBoost.ts'
+import { createDashboard } from './dashboard.ts'
 import { createDriftMeter } from './driftMeter.ts'
 import { createDrivetrain } from './drivetrain.ts'
 import { createExplosion } from './explosion.ts'
 import { createGhostView } from './ghostView.ts'
 import { createInput } from './input.ts'
 import { createMenu } from './menu.ts'
-import { createMinimap } from './minimap.ts'
 import { createMusic } from './music.ts'
-import { createRace } from './race.ts'
-import { createRaceHud } from './raceHud.ts'
-import { loadRun, saveRun } from './records.ts'
-import { createScenery } from './scenery.ts'
+import { saveRun } from './records.ts'
 import { applySky, SKIES } from './sky.ts'
 import { createSound } from './sound.ts'
+import { createStage } from './stage.ts'
 import { createStartBoost } from './startBoost.ts'
+import { createSkidMarks } from './skidMarks.ts'
+import { createSparks } from './sparks.ts'
+import { createSmoke } from './smoke.ts'
+import { createWarmup } from './warmup.ts'
+import { createWarmupView } from './warmupView.ts'
 import { createTachometer } from './tachometer.ts'
-import { buildTrack } from './trackBuilder.ts'
 import { findTrack } from './tracks.ts'
 
 await RAPIER.init()
-const world = new RAPIER.World({ x: 0, y: -GRAVITY, z: 0 })
-world.timestep = PHYSICS_STEP
 
 const renderer = new THREE.WebGLRenderer({ antialias: true })
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
@@ -50,21 +47,26 @@ sun.shadow.mapSize.set(2048, 2048)
 Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, far: 100 })
 scene.add(sun, sun.target, new THREE.HemisphereLight(0xffffff, 0x557755, 1.5))
 
-const layout = buildTrack(findTrack(new URLSearchParams(location.search).get('bana')))
-const barriers = createBarriers(world, layout.walls)
-const sky = SKIES[layout.def.sky]
-sun.color.set(sky.sunColor)
-const car = createCar(world, layout.start, (collider) => !barriers.isBarrier(collider))
 const CAR_KEY = 'theCarGame.car'
 let carModel = findCar(localStorage.getItem(CAR_KEY))
-const [view, ghostView] = await Promise.all([
-  createCarView(scene, car, renderer, carModel),
-  createGhostView(scene),
-  createScenery(scene, world, layout),
-  createBarrierView(scene, layout.walls),
-  createCheckpointView(scene, layout.checkpoints),
-])
-applySky(scene, sky, view.group)
+
+// Labbpanelen finns bara i utvecklingsläget och följer inte med i bygget.
+const lab = import.meta.env.DEV ? (await import('./tuning/panel.ts')).createTuningPanel() : null
+let tuned = false // har försöket körts med ändrade värden?
+const recordable = (): boolean => !tuned
+
+let stage = await createStage(findTrack(new URLSearchParams(location.search).get('bana')), recordable)
+const view = await createCarView(scene, stage.car, renderer, carModel)
+const ghostView = createGhostView(scene)
+
+/** Lägger in banans grafik och anpassar himmel och solljus. */
+function showStage(): void {
+  scene.add(stage.group)
+  const sky = SKIES[stage.layout.def.sky]
+  sun.color.set(sky.sunColor)
+  applySky(scene, sky, view.group)
+}
+showStage()
 const chase = createChaseCamera()
 
 const carButton = document.querySelector('#menu-car')!
@@ -73,7 +75,6 @@ const showCar = (): void => {
 }
 showCar()
 const soundButton = document.querySelector('#menu-sound')!
-const engineButton = document.querySelector('#menu-engine')!
 const musicButton = document.querySelector('#menu-music')!
 const music = createMusic((enabled) => {
   musicButton.textContent = enabled ? 'Musik: på' : 'Musik: av'
@@ -83,17 +84,33 @@ const sound = createSound(
     soundButton.textContent = muted ? 'Ljud: av (M)' : 'Ljud: på (M)'
     music.setMuted(muted)
   },
-  (name) => {
-    engineButton.textContent = `Motor: ${name} (N)`
-  },
+  carModel.engine,
 )
 
-const race = createRace(layout.finish, layout.checkpoints, layout.laps, loadRun(layout.def.id))
-const raceHud = createRaceHud(layout.def)
 // Bilen står stilla under nedräkningen och rullar ut efter mål.
 const HELD: CarInput = { throttle: 0, brake: 0, steer: 0, handbrake: true }
 const drivetrain = createDrivetrain()
 const startBoost = createStartBoost()
+const tyres = createWarmup() // värmen sitter kvar mellan försöken tills man byter bil
+const showWarmup = createWarmupView(document.querySelector<HTMLElement>('#warmup')!)
+const smoke = createSmoke(scene)
+const skidMarks = createSkidMarks(scene)
+const sparks = createSparks(scene)
+const carried = new THREE.Vector3()
+let sparksDue = 0
+let kartLevel = 0 // för att pipa när ett nytt turbosteg nås
+let kartBoosting = false
+
+const DRIFT_KEY = 'theCarGame.drift'
+let driftStyle: DriftStyle = localStorage.getItem(DRIFT_KEY) === 'kart' ? 'kart' : 'classic'
+const driftButton = document.querySelector<HTMLElement>('#menu-drift')!
+const showDriftStyle = (): void => {
+  driftButton.textContent = `Sladd: ${driftStyle === 'kart' ? 'Kart' : 'Klassisk'}`
+}
+showDriftStyle()
+const wheelPosition = new THREE.Vector3()
+let burnoutSpin = 0
+let smokeDue = 0 // puffar att släppa ut
 const driftBoost = createDriftBoost()
 const showDrift = createDriftMeter(document.querySelector<HTMLElement>('#drift')!)
 const explosion = createExplosion(scene)
@@ -101,16 +118,27 @@ let exploded = false // en gång per försök
 explosion.prepare(renderer, chase.camera)
 const tachometer = createTachometer(document.querySelector<HTMLCanvasElement>('#tachometer')!)
 
-const minimap = createMinimap(document.querySelector<HTMLCanvasElement>('#minimap')!, layout)
 const heading = new THREE.Vector3()
+const dashboard = createDashboard(document.querySelector<HTMLElement>('#hud')!, {
+  sound: sound.toggleMute,
+  music: music.toggle,
+  pops: sound.togglePops,
+  restart: () => restart(),
+  menu: () => openMenu(),
+})
+let previousSpeed = 0
 
 let snapCamera = true
 function placeAtStart(countdownSeconds?: number): void {
-  car.reset()
-  race.restart(countdownSeconds)
+  stage.car.reset()
+  stage.race.restart(countdownSeconds)
   startBoost.reset()
   driftBoost.reset()
+  tuned = false
   explosion.clear()
+  smoke.clear()
+  skidMarks.clear()
+  sparks.clear()
   exploded = false
   view.snap()
   snapCamera = true
@@ -121,7 +149,29 @@ let showIntro = false
 let started = false // ett lopp finns att fortsätta
 let menuSeconds = 0
 
-const menu = createMenu(layout.def, {
+let loadingTrack = false
+async function selectTrack(id: string): Promise<void> {
+  if (loadingTrack || id === stage.layout.def.id) return
+  loadingTrack = true
+  try {
+    const next = await createStage(findTrack(id), recordable)
+    stage.dispose()
+    stage = next
+    showStage()
+    view.setCar(stage.car)
+    placeAtStart()
+    started = showIntro = false
+    history.replaceState(null, '', `?bana=${encodeURIComponent(id)}`) // så att omladdning behåller banan
+    menu.setTrack(stage.layout.def)
+    openMenu()
+  } catch (error) {
+    console.error(`Kunde inte byta till banan ${id}`, error)
+  } finally {
+    loadingTrack = false
+  }
+}
+
+const menu = createMenu(stage.layout.def, {
   start: () => {
     placeAtStart(RACE.introCountdownSeconds)
     showIntro = true
@@ -131,31 +181,48 @@ const menu = createMenu(layout.def, {
   resume: () => menu.close(),
   toggleSound: sound.toggleMute,
   toggleMusic: music.toggle,
-  nextEngine: sound.nextEngine,
   nextCar: () => {
     carModel = CARS[(CARS.indexOf(carModel) + 1) % CARS.length]
     localStorage.setItem(CAR_KEY, carModel.id)
     view.setModel(carModel)
+    sound.setEngine(carModel.engine)
+    tyres.reset() // ny bil, kalla däck
     showCar()
   },
-  // Sidan laddas om med den valda banan; då byggs allt från början.
-  selectTrack: (id) => location.assign(`?bana=${encodeURIComponent(id)}`),
+  selectTrack: (id) => void selectTrack(id),
+  nextDriftStyle: () => {
+    driftStyle = driftStyle === 'kart' ? 'classic' : 'kart'
+    localStorage.setItem(DRIFT_KEY, driftStyle)
+    showDriftStyle()
+  },
+  warmTyres: () => {
+    placeAtStart()
+    showIntro = false
+    started = true
+    smoke.clear()
+    tyres.start()
+    menu.close()
+  },
 })
 const openMenu = (): void => {
-  menu.open(race.state().best?.time ?? null, started && race.state().phase !== 'finished')
+  const { phase, best } = stage.race.state()
+  menu.open(best?.time ?? null, started && phase !== 'finished')
+}
+
+function restart(): void {
+  if (menu.isOpen()) return
+  placeAtStart()
+  showIntro = false
 }
 
 const readInput = createInput({
-  reset: () => {
-    if (menu.isOpen()) return
-    placeAtStart()
-    showIntro = false
-  },
+  reset: restart,
   toggleSound: sound.toggleMute,
-  nextEngine: sound.nextEngine,
   isMenuOpen: () => menu.isOpen(),
-  menuMove: (step) => menu.move(step),
+  menuMove: (direction) => menu.move(direction),
   menuSelect: () => menu.select(),
+  toggleLab: () => lab?.toggle(),
+  compareLab: () => lab?.compare(),
   toggleMenu: () => {
     if (!menu.isOpen()) openMenu()
     else if (started) menu.close()
@@ -168,6 +235,9 @@ addEventListener('resize', () => {
   chase.camera.updateProjectionMatrix()
   renderer.setSize(innerWidth, innerHeight)
 })
+
+// Webbläsaren startar inte ljudet av en knapp på handkontrollen.
+const soundHint = document.querySelector<HTMLElement>('#sound-hint')!
 
 const timer = new THREE.Timer()
 timer.connect(document)
@@ -184,14 +254,31 @@ renderer.setAnimationLoop((time) => {
   document.body.classList.toggle('menu-open', paused)
   music.setInMenu(paused)
   const input = readInput()
+  if (paused) tyres.cancel()
+  if (tyres.step(input.throttle, input.steer, dt)) {
+    sound.beep(tyres.grip() > 1 ? 1320 : 220, 0.3)
+    placeAtStart() // rakt in i nedräkningen
+  }
+  soundHint.hidden = !sound.blocked()
+  const { car, race, world, barriers, raceHud, layout, minimap } = stage
   while (accumulator >= PHYSICS_STEP) {
+    if (tyres.active()) {
+      // Bilen står kvar och loppet väntar medan däcken värms.
+      car.update(HELD, PHYSICS_STEP)
+      world.step()
+      view.capture()
+      accumulator -= PHYSICS_STEP
+      continue
+    }
     const racing = race.state().phase === 'racing'
+    car.setTyres(tyres.grip())
+    car.setDriftStyle(driftStyle)
     car.update(racing ? input : HELD, PHYSICS_STEP)
     if (race.state().phase !== 'finished') {
       const { result, acceleration } = startBoost.step(racing, input.throttle > PEDAL_PRESSED, PHYSICS_STEP)
       car.push(acceleration, PHYSICS_STEP)
       if (result) raceHud.showStart(result)
-      const sliding = racing && input.handbrake && input.throttle > PEDAL_PRESSED && car.slideAngle() > DRIFT_BOOST.angle
+      const sliding = driftStyle === 'classic' && racing && input.handbrake && input.throttle > PEDAL_PRESSED && car.slideAngle() > DRIFT_BOOST.angle
       const drift = driftBoost.step(sliding, input.handbrake, PHYSICS_STEP)
       car.push(drift.acceleration, PHYSICS_STEP)
       if (drift.released) sound.beep(660, 0.15)
@@ -212,6 +299,7 @@ renderer.setAnimationLoop((time) => {
 
     const p = car.body.translation()
     const q = car.body.rotation()
+    if (lab?.modified()) tuned = true
     const event = race.step(from, p, [p.x, p.y, p.z, q.x, q.y, q.z, q.w], PHYSICS_STEP)
     if (event === 'count') sound.beep(440, 0.25)
     if (event === 'go') sound.beep(880, 0.6)
@@ -225,15 +313,24 @@ renderer.setAnimationLoop((time) => {
     accumulator -= PHYSICS_STEP
   }
 
-  view.render(accumulator / PHYSICS_STEP)
+  const tap = paused ? 0 : car.tapAmount()
+  const warming = tyres.active()
+  burnoutSpin += warming ? input.throttle * dt * 60 : 0
+  view.render(
+    accumulator / PHYSICS_STEP,
+    tap,
+    warming ? { spin: burnoutSpin, steer: input.steer, shake: input.throttle * 0.04 } : undefined,
+  )
+  showWarmup(tyres)
   // Spöket ritas vid samma tidpunkt som bilen, ett delsteg efter fysiken.
   const state = race.state()
   const ghostTime = Math.max(state.time - PHYSICS_STEP + accumulator, 0)
   ghostView.render(state.best, state.phase === 'racing' ? ghostTime : null, carModel)
   let pose
   if (paused) pose = menuPose(menuSeconds)
+  else if (warming) pose = WARMUP_POSE
   else if (showIntro && state.phase === 'countdown') pose = countdownPose(state.countdownTotal, state.countdown)
-  chase.update(view.group, dt, snapCamera, pose, pose ? 0 : car.forwardSpeed())
+  chase.update(view.group, dt, snapCamera, pose, pose ? 0 : car.forwardSpeed(), pose ? 0 : tap)
   snapCamera = false
 
   if (!paused) explosion.update(dt)
@@ -241,22 +338,70 @@ renderer.setAnimationLoop((time) => {
   sun.position.copy(view.group.position).add(sunOffset)
   sun.target.position.copy(view.group.position)
   const speed = car.forwardSpeed()
-  const atStart = state.phase === 'countdown' || (state.phase === 'racing' && startBoost.waiting())
+  const atStart = warming || state.phase === 'countdown' || (state.phase === 'racing' && startBoost.waiting())
   // Bromsen är gaspedal bara när den backar, så att inbromsning inte varvar motorn.
   const gas = input.throttle > PEDAL_PRESSED
   const pedal = gas || (input.brake > PEDAL_PRESSED && speed < ENGINE.stillSpeed)
-  const engine = drivetrain(speed, pedal, dt, atStart)
+  const engine = drivetrain(speed, pedal, dt, atStart, car.airborne())
   if (paused) Object.assign(engine, { running: false, rpm: 0 })
   raceHud.update(state, dt)
-  showDrift(driftBoost.charge(), driftBoost.boosting())
+  const { kart } = car
+  if (driftStyle === 'kart') showDrift(kart.charge(), kart.boost() > 0, kart.level())
+  else showDrift(driftBoost.charge(), driftBoost.boosting())
+  if (kart.level() > kartLevel) sound.beep(520 + 220 * kart.level(), 0.08)
+  if (kart.boost() > 0 && !kartBoosting) sound.beep(660, 0.25)
+  kartLevel = kart.level()
+  kartBoosting = kart.boost() > 0
+  lab?.update({ speed, slide: car.slideAngle(), charge: driftBoost.charge() })
   heading.set(0, 0, 1).applyQuaternion(view.group.quaternion)
   minimap.update(view.group.position.x, view.group.position.z, heading.x, heading.z)
   tachometer.update(engine, speed, dt)
+  const forwards = dt > 0 && !paused ? (speed - previousSpeed) / dt : 0
+  previousSpeed = speed
+  dashboard(
+    {
+      rpm: engine.rpm,
+      running: engine.running,
+      speed,
+      throttle: paused ? 0 : input.throttle,
+      brake: paused ? 0 : input.brake,
+      steer: paused ? 0 : input.steer,
+      muted: sound.muted(),
+      pops: sound.popsEnabled(),
+      warmTyres: tyres.grip() > 1,
+      airborne: !paused && car.airborne(),
+      sliding: tap !== 0 || car.kart.direction() !== 0 || (input.handbrake && car.slideAngle() > DRIFT_BOOST.angle),
+      popping: sound.popping(),
+      music: music.playing(),
+      sideways: paused ? 0 : car.body.angvel().y * speed,
+      forwards,
+    },
+    dt,
+  )
   sound.update({
     speed: paused ? 0 : speed,
-    slip: paused ? 0 : car.slipSpeed(),
+    slip: paused ? 0 : warming ? input.throttle * 12 : car.slipSpeed() * (1 + (TAP_DRIFT.screech - 1) * Math.abs(tap)),
     throttle: gas,
     engine,
+  })
+  // Rök när bakdäcken spinner eller sladdar.
+  const launching = state.phase === 'racing' && input.throttle > 0.9 && speed < SMOKE.launchSpeed
+  const sliding = tap !== 0 || car.kart.direction() !== 0 || (driftStyle === 'classic' && input.handbrake && car.slideAngle() > DRIFT_BOOST.angle)
+  const smoking = !paused && !car.airborne() && (warming ? input.throttle > PEDAL_PRESSED : launching || sliding)
+  smokeDue = smoking ? smokeDue + SMOKE.perSecond * dt : 0
+  for (; smokeDue >= 1; smokeDue--) {
+    for (const side of [1, -1]) smoke.puff(view.rearWheel(side, wheelPosition), warming && tyres.rear() > TYRES.greenTo)
+  }
+  if (!paused) smoke.update(dt)
+  sparksDue = !paused && car.kart.level() > 0 ? sparksDue + SPARKS.perSecond * dt : 0
+  for (; sparksDue >= 1; sparksDue--) {
+    for (const side of [1, -1]) sparks.spray(view.rearWheel(side, wheelPosition), car.kart.level(), carried.copy(car.body.linvel()))
+  }
+  if (!paused) sparks.update(dt)
+  ;[1, -1].forEach((side, wheel) => {
+    if (!smoking) return skidMarks.lift(wheel)
+    view.rearWheel(side, wheelPosition).y -= 0.05 * CAR_SCALE - 0.02 // ner till marken
+    skidMarks.draw(wheel, wheelPosition)
   })
   renderer.render(scene, chase.camera)
 })

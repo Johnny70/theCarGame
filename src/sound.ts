@@ -1,9 +1,9 @@
-import { CAR, ENGINE_FX, SOUND } from './config.ts'
+import { CAR, type EngineId, ENGINE_FX, SOUND } from './config.ts'
 import type { EngineState } from './drivetrain.ts'
 import { createEngineFx } from './engineFx.ts'
 import { createEngineVoices } from './engines.ts'
 import { loadLoop } from './loadLoop.ts'
-import { skidAmount } from './soundModel.ts'
+import { popCount, skidAmount } from './soundModel.ts'
 
 export interface SoundState {
   speed: number
@@ -15,11 +15,18 @@ export interface SoundState {
 export interface Sound {
   update(state: SoundState): void
   toggleMute(): void
-  nextEngine(): void
+  setEngine(id: EngineId): void
   /** Kort ton, används till nedräkningen. */
   beep(frequency: number, seconds: number): void
   /** En dov smäll till explosionen. */
   boom(): void
+  /** Sant medan eftertändningarna smäller. */
+  popping(): boolean
+  togglePops(): void
+  popsEnabled(): boolean
+  muted(): boolean
+  /** Sant tills webbläsaren släppt fram ljudet. */
+  blocked(): boolean
 }
 
 const SMOOTHING = 0.05 // sekunder; döljer hack mellan bildrutorna
@@ -64,8 +71,8 @@ function createGraph(context: AudioContext) {
     wind,
     voices: createEngineVoices(context),
   }
-  const fx = createEngineFx(context, engine, buffer)
-  for (const voice of graph.voices) voice.output.connect(fx.input)
+  const fx = createEngineFx(context, engine, buffer, master)
+  for (const voice of graph.voices) voice.output.connect(voice.dry ? engine : fx.input)
 
   loadLoop(context, 'skid.ogg', skid).catch((error) => console.error('Kunde inte ladda däckljudet', error))
 
@@ -73,19 +80,20 @@ function createGraph(context: AudioContext) {
 }
 
 /**
- * Ljudfilerna finns i public/audio. Webbläsaren tillåter ljud först efter en tangent-
- * eller musnedtryckning, så ljudet startar vid den första.
+ * Ljudfilerna finns i public/audio. Utan särskilt tillstånd släpper webbläsaren fram ljud
+ * först efter en tangent- eller musnedtryckning; knappar på en handkontroll räknas inte.
  */
 export function createSound(
   onMuteChange: (muted: boolean) => void,
-  onEngineChange: (name: string) => void,
+  initialEngine: EngineId,
 ): Sound {
-  let selected = 0
+  let selected = initialEngine
   let context: AudioContext | undefined
   let graph: ReturnType<typeof createGraph> | undefined
   let muted = false
-  let hadThrottle = false
-  let lastGear = 0
+  let before = { throttle: false, gear: 0 }
+  let popsOn = true
+  let duckUntil = 0 // motorn dämpas medan det smäller
 
   const start = (): void => {
     if (!context) {
@@ -99,6 +107,7 @@ export function createSound(
   }
   addEventListener('keydown', start)
   addEventListener('pointerdown', start)
+  start() // lyckas direkt om webbläsaren alltid får spela ljud för sidan, annars vid första klicket
 
   // Tyst när fliken inte syns.
   document.addEventListener('visibilitychange', () => {
@@ -112,20 +121,18 @@ export function createSound(
     const now = context.currentTime
     const set = (param: AudioParam, value: number) => param.setTargetAtTime(value, now, SMOOTHING)
 
-    graph.voices.forEach((voice, i) => {
-      set(voice.output.gain, i === selected ? 1 : 0)
+    graph.voices.forEach((voice) => {
+      set(voice.output.gain, voice.select(selected))
       voice.update(engine, throttle, now)
     })
+    const pedals = { throttle, gear: Number(engine.gear) || 0 }
+    const pops = engine.running && popsOn ? popCount(before, pedals, engine.rpm) : 0
+    if (pops) duckUntil = now + graph.fx.pops(pops)
+    before = pedals
     const engineVolume = throttle ? SOUND.engineVolume : SOUND.engineCoastVolume
-    set(graph.engine.gain, engine.running ? engineVolume : 0)
+    const duck = now < duckUntil && !throttle ? ENGINE_FX.popDuck : 1
+    set(graph.engine.gain, engine.running ? engineVolume * duck : 0)
 
-    const gear = Number(engine.gear) || 0
-    if (engine.running && engine.rpm >= ENGINE_FX.popMinRpm) {
-      if (hadThrottle && !throttle) graph.fx.pops(3 + Math.round(engine.rpm * 4))
-      else if (throttle && gear > lastGear && lastGear > 0) graph.fx.pops(1)
-    }
-    hadThrottle = throttle
-    lastGear = gear
     set(graph.skid.gain, skidAmount(slip) * SOUND.skidVolume)
     set(graph.wind.gain, Math.min(Math.abs(speed) / CAR.topSpeed, 1) ** 2 * SOUND.windVolume)
   }
@@ -136,10 +143,8 @@ export function createSound(
     onMuteChange(muted)
   }
 
-  function nextEngine(): void {
-    if (!graph) return
-    selected = (selected + 1) % graph.voices.length
-    onEngineChange(graph.voices[selected].name)
+  function setEngine(id: EngineId): void {
+    selected = id
   }
 
   function beep(frequency: number, seconds: number): void {
@@ -170,5 +175,13 @@ export function createSound(
     source.stop(context.currentTime + 1.5)
   }
 
-  return { update, toggleMute, nextEngine, beep, boom }
+  const blocked = (): boolean => context?.state !== 'running'
+
+  const popping = (): boolean => !!context && context.currentTime < duckUntil
+
+  const togglePops = (): void => {
+    popsOn = !popsOn
+  }
+
+  return { update, togglePops, popsEnabled: () => popsOn, muted: () => muted, popping, toggleMute, setEngine, beep, boom, blocked }
 }

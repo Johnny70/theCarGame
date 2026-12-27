@@ -12,6 +12,6 @@ anpassade för GCC på Linux.
     sudo apt install cmake g++ flex bison libfl-dev libboost-filesystem-dev
     sh tools/engine-audio/build.sh
 
-Allt byggs i `.work/` (cirka 1,5 GB, inte incheckat). Motorvalet styrs av `v10.mr`
-och `v8.mr`. Byter du motor, uppdatera tomgångsvarvtalet i `ENGINE_SOUNDS` i
-`src/config.ts` med det värde skriptet skriver ut.
+Allt byggs i `.work/` (cirka 1,5 GB, inte incheckat). `v10.mr` väljer exempelmotorn
+LFA V10 (Supersport). `flat12.mr` är F1-bilarnas motor, byggd på exemplet 412 T2;
+spelet skruvar upp och blandar slingorna enligt `ROAR` i `src/config.ts`.

@@ -105,7 +105,7 @@ export function createFerrari312T2(paint = 0xc4101a): THREE.Group {
     cylinder(m.dark, 0.026, 0.01, [0, 0.29, -0.108]),
     rearWing(m.white, m.paint),
     // Den breda blanka framvingen.
-    box(m.metal, [0.6, 0.012, 0.085], [0, 0.048, 0.715]),
+    Object.assign(box(m.metal, [0.6, 0.012, 0.085], [0, 0.048, 0.715]), { name: 'frontWing' }),
   )
   for (const side of [-1, 1]) {
     const pod = shell(m.paint, [[-0.34, 0.06, 0.04, 0.035, 0.11], [-0.2, 0.085, 0.055, 0.03, 0.15], [0.06, 0.085, 0.05, 0.03, 0.145], [0.18, 0.035, 0.02, 0.04, 0.09]], side > 0 ? 'podLeft' : 'podRight')
@@ -170,7 +170,7 @@ export function createLotus78(paint = 0x0a0a0c): THREE.Group {
       box(m.gold, [0.004, 0.005, 0.46], [side * 0.27, 0.103, -0.045], 0.001),
       box(m.gold, [0.004, 0.005, 0.46], [side * 0.276, 0.03, -0.045], 0.001),
       box(m.gold, [0.004, 0.004, 0.34], [side * 0.076, 0.176, 0.1], 0.001),
-      box(m.paint, [0.17, 0.012, 0.085], [side * 0.14, 0.05, 0.68]), // framvingar
+      Object.assign(box(m.paint, [0.17, 0.012, 0.085], [side * 0.14, 0.05, 0.68]), { name: side > 0 ? 'frontLeft' : 'frontRight' }),
       box(m.gold, [0.17, 0.004, 0.006], [side * 0.14, 0.058, 0.722], 0.001),
       box(m.paint, [0.012, 0.05, 0.11], [side * 0.228, 0.062, 0.68]),
     )

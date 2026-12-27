@@ -4,7 +4,7 @@ import { centered, loadModel } from './models.ts'
 import type { Gate } from './trackBuilder.ts'
 
 /** Portaler som visar var mellantiderna tas. */
-export async function createCheckpointView(scene: THREE.Scene, gates: readonly Gate[]): Promise<void> {
+export async function createCheckpointView(scene: THREE.Object3D, gates: readonly Gate[]): Promise<void> {
   const arch = centered(await loadModel('overhead'))
   for (const gate of gates) {
     const copy = arch.clone()

@@ -624,5 +624,349 @@
     ],
     "outcome": "förberett",
     "note": "CLAUDE.md borttagen ur hela git-historiken och ignorerad. npm test 68/68 och bygge körda före incheckningen."
+  },
+  {
+    "ts": "2026-12-27T14:35:38+01:00",
+    "task": "Labbpanel för körkänslan",
+    "files": [
+      "src/tuning/",
+      "src/race.ts",
+      "src/input.ts",
+      "src/gamepad.ts",
+      "src/main.ts",
+      "tests/tuning.test.ts",
+      "tests/race.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "Reglage för drift, skjuts, styrning, grepp/fart, kontroll och kamera; A/B och profiler. Bara i utvecklingsläget, inte med i bygget. Försök med ändrade värden blir inte rekord. npm test 73/73 och bygge körda, panelen provad i headless Chrome. Inte provad med fysisk kontroll. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T15:11:30+01:00",
+    "task": "Inget ljud efter banbyte med handkontroll",
+    "files": [
+      "src/stage.ts",
+      "src/main.ts",
+      "src/menu.ts",
+      "src/carView.ts",
+      "src/scenery.ts",
+      "src/barrierView.ts",
+      "src/checkpointView.ts",
+      "src/style.css",
+      "index.html"
+    ],
+    "outcome": "klart",
+    "note": "Orsak: banbyte laddade om sidan, och knappar på kontrollen får inte starta ljud. Banan byts nu utan omladdning, och ett tips visas tills sidan fått ett klick eller en tangent. Återskapat före och provat efter i headless Chrome med simulerad kontroll. npm test 73/73 och bygge körda. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T15:19:29+01:00",
+    "task": "Påhittade sponsorer på 70-talsbilarna",
+    "files": [
+      "src/cars/index.ts",
+      "src/cars/seventies.ts",
+      "src/cars/sixWheeler.ts"
+    ],
+    "outcome": "klart",
+    "note": "ÄLG, FÖRSTA SPARBANKEN, AJJP, HÖJER UR, MALMBORO, TAXAKO, JAN PLÅTARE SPECIAL, VALVLÖS och GODÅR. Riktiga bilnamn kvar i menyn, TURBOÄLGEN kvar på Supersport. npm test 73/73 och bygge körda, bilarna sedda renderade. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T15:26:34+01:00",
+    "task": "Felsökning: inget ljud hos användaren",
+    "files": [
+      "src/sound.ts",
+      "src/engines.ts",
+      "src/music.ts",
+      "src/main.ts",
+      "index.html"
+    ],
+    "outcome": "pågår",
+    "note": "Chrome har ingen ljudström trots att spelet visas. Inte återskapat i headless. Ljudstatus visas nu i menyn i utvecklingsläget. npm test och bygge körda. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T15:28:23+01:00",
+    "task": "Ljud med bara handkontroll",
+    "files": [
+      "src/sound.ts",
+      "src/music.ts",
+      "src/engines.ts",
+      "src/main.ts",
+      "index.html"
+    ],
+    "outcome": "klart",
+    "note": "Användaren bekräftade att ljudet kom efter klick: spärren mot ljud utan klick var orsaken. Spelet provar nu att starta ljudet direkt, så Chromes inställning 'tillåt ljud' räcker. Felsökningsraden borttagen. Provat i headless Chrome med och utan spärr, inte med Chromes platsinställning. npm test och bygge körda. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T15:31:55+01:00",
+    "task": "Handkontrollen fungerade dåligt i menyn",
+    "files": [
+      "src/menuNav.ts",
+      "src/menu.ts",
+      "src/gamepad.ts",
+      "src/input.ts",
+      "src/main.ts",
+      "src/config.ts",
+      "tests/menuNav.test.ts",
+      "tests/gamepad.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "Markeringen följer skärmens rader och kolumner, spaken har hysteres, och markeringen återfås efter klick utanför menyn. npm test och bygge körda, menyn provad i headless Chrome med simulerad kontroll. Inte provad med riktig kontroll. Orsaken till användarens problem är en bedömning. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T15:53:15+01:00",
+    "task": "Motorljudet görs om för att låta F1",
+    "files": [
+      "tools/engine-audio/",
+      "public/audio/engine/",
+      "public/audio/License.txt",
+      "src/config.ts",
+      "src/engines.ts",
+      "src/sound.ts",
+      "src/soundModel.ts",
+      "src/cars/index.ts",
+      "src/main.ts",
+      "src/menu.ts",
+      "src/input.ts",
+      "index.html",
+      "tests/soundModel.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "Egna DFV V8 och Ferrari flat-12 renderade i Engine Simulator, en motor per bil, varvtalet efter uppväxling höjt, mindre bas. Motorknappen och N borttagna. npm test och bygge körda, ljudnivån mätt i headless Chrome. Ljudet är inte avlyssnat. build.sh är ändrad men inte körd i sin helhet. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T16:04:21+01:00",
+    "task": "F1-ljud ur riktig inspelning",
+    "files": [
+      "tools/engine-audio/f1.py",
+      "public/audio/engine/f1/",
+      "public/audio/License.txt",
+      "src/config.ts",
+      "src/engines.ts",
+      "src/sound.ts",
+      "src/soundModel.ts",
+      "tests/soundModel.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "Användaren valde provet byggt på Freesound 181187 (CC0, Ears68). F1-bilarna spelar tomgång och varvslinga ur inspelningen, Ferrari ljusare, Supersport behåller V10. De egna DFV- och flat-12-renderingarna borttagna. npm test och bygge körda, nivån mätt i headless Chrome. Inte avlyssnad i spelet. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T16:12:00+01:00",
+    "task": "Syntetiskt F1-ljud efter mätningar (prototyp)",
+    "files": [
+      "src/engineSynth.ts",
+      "src/engineProfile.ts",
+      "tools/engine-audio/analyze.py",
+      "tools/engine-audio/demo.ts",
+      "tests/engineSynth.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "Användaren hörde att den inspelade slingan upprepas. Synt byggd på uppmätta övertoner och brus, två prov på lyssningssidan. Inte inkopplad i spelet, inte avlyssnad. npm test körd. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T16:32:03+01:00",
+    "task": "Valt F1-ljud (4c) inbyggt, och eftertändningar",
+    "files": [
+      "src/roarCore.ts",
+      "src/roarWorklet.ts",
+      "src/engines.ts",
+      "src/sound.ts",
+      "src/engineFx.ts",
+      "src/soundModel.ts",
+      "src/config.ts",
+      "public/audio/engine/flat12/",
+      "public/audio/License.txt",
+      "tools/engine-audio/",
+      "tests/roar.test.ts",
+      "tests/soundModel.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "Spelets uträkning ger samma nivåer och frekvensfördelning som prov 4c. Inspelningsslingan och syntprototypen borttagna. Större eftertändningar vid gassläpp och växling. npm test och bygge körda, provat i headless Chrome. Ljudet och knallarna inte avlyssnade i spelet. build.sh ändrad men inte körd. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T16:35:37+01:00",
+    "task": "Fel ljudprov inbyggt: byter 4c mot 4",
+    "files": [
+      "src/roarCore.ts",
+      "src/config.ts"
+    ],
+    "outcome": "klart",
+    "note": "Användaren menade prov 4, inte 4c. Botten, stötar och kompression borttagna. npm test och bygge körda, jämfört med provet. Inte avlyssnad i spelet. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T16:36:27+01:00",
+    "task": "Motorn nådde maxvarv för fort",
+    "files": [
+      "src/config.ts"
+    ],
+    "outcome": "klart",
+    "note": "Sex växlar gick på 3,4 s. Nu fem längre växlar, varvet efter uppväxling tillbaka på 0,5 och max nås först vid växlingen. Körfysiken oförändrad. npm test och bygge körda, mätt i simulering. Inte avlyssnad. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T16:38:56+01:00",
+    "task": "Längre varvning utan att ändra körningen",
+    "files": [
+      "src/drivetrain.ts",
+      "src/config.ts",
+      "tests/drivetrain.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "Med gas klättrar varvet i egen takt, 1,9 s per växel, begränsat så att lådan inte springer ifrån en stillastående bil. Körfysiken oförändrad. npm test och bygge körda. Inte avlyssnad. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T16:42:57+01:00",
+    "task": "Arkadsladd med bromsnudd",
+    "files": [
+      "src/tapDrift.ts",
+      "src/car.ts",
+      "src/config.ts",
+      "src/tuning/params.ts",
+      "index.html",
+      "tests/tapDrift.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "Nudd på bromsen i sväng ger ca 10° sladd och ungefär 50 % snävare kurva utan fartförlust, så länge man gasar och styr. Justerbar i labbet. npm test och bygge körda, mätt i simulering. Inte provkörd. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T16:49:47+01:00",
+    "task": "Bromsnudden ställbar i labbet",
+    "files": [
+      "src/tapDrift.ts",
+      "src/car.ts",
+      "src/carView.ts",
+      "src/chaseCamera.ts",
+      "src/main.ts",
+      "src/config.ts",
+      "src/tuning/params.ts",
+      "src/tuning/panel.ts",
+      "tests/tapDrift.test.ts",
+      "tests/tuning.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "Start, slut, beteende, bild och ljud ställbara, tre färdiga lägen. Standard beter sig som förut. npm test och bygge körda. Panelen inte sedd i webbläsaren. Inte provkörd. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T16:49:47+01:00",
+    "task": "Eftertändningarna hördes inte",
+    "files": [
+      "src/engineFx.ts",
+      "src/sound.ts",
+      "src/config.ts"
+    ],
+    "outcome": "klart",
+    "note": "De utlöstes men drunknade. Egen kanal med mjuk klippning, motorn dämpas medan det smäller. Räknade och nivåmätta i headless Chrome. Inte avlyssnade. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T16:58:22+01:00",
+    "task": "Motorn ska inte nå maxvarv med hjulen i marken",
+    "files": [
+      "src/drivetrain.ts",
+      "src/car.ts",
+      "src/main.ts",
+      "src/config.ts",
+      "tests/drivetrain.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "Tak 0,92 på marken, sista växeln kryper mot taket, fullt varv i luften med gas. npm test och bygge körda. Inte avlyssnad. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T17:21:35+01:00",
+    "task": "Instrumentbräda under bilen",
+    "files": [
+      "src/dashboard.ts",
+      "src/pendulum.ts",
+      "index.html",
+      "src/style.css",
+      "src/main.ts",
+      "src/chaseCamera.ts",
+      "src/music.ts",
+      "src/sound.ts",
+      "src/config.ts",
+      "tests/dashboard.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "Karta, varvräknare, växlingsljus, lampor, G-mätare, bandspelare och doftgran. Bilden lyfts under körning. npm test och bygge körda, sedd i headless Chrome i två storlekar. Inte provkörd. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T17:26:32+01:00",
+    "task": "Bredare cockpitpanel med fler mätare och strömbrytare, utan doftgran",
+    "files": [
+      "src/dashboard.ts",
+      "src/gauges.ts",
+      "index.html",
+      "src/style.css",
+      "src/main.ts",
+      "src/sound.ts",
+      "src/config.ts",
+      "tests/dashboard.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "Vatten, olja, tryck, bensin, pedaler, ratt, fler lampor och strömbrytare för ljud, musik, smällar, omstart och meny. npm test och bygge körda, sedd i headless Chrome. Inte provkörd. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T17:28:57+01:00",
+    "task": "Däckvärmning i menyn",
+    "files": [
+      "src/tyreWarmup.ts",
+      "src/menu.ts",
+      "src/main.ts",
+      "src/car.ts",
+      "src/dashboard.ts",
+      "index.html",
+      "src/style.css",
+      "src/config.ts",
+      "tests/tyreWarmup.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "Två tryck, under två sekunder, valfritt. Grönt ger mer grepp och insvängning, för länge ger mindre. npm test och bygge körda, menyn provad i headless Chrome. Körkänslan inte provad. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T17:32:26+01:00",
+    "task": "Däckvärmning som minispel med rök",
+    "files": [
+      "src/warmup.ts",
+      "src/warmupView.ts",
+      "src/smoke.ts",
+      "src/main.ts",
+      "src/carView.ts",
+      "src/cameraPose.ts",
+      "src/config.ts",
+      "src/menu.ts",
+      "index.html",
+      "src/style.css",
+      "tests/warmup.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "Ersätter tvåtrycksvärmningen. npm test och bygge körda, provat i headless Chrome med tangentbord. Spelkänsla, ljud och handkontroll inte provade. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T17:40:22+01:00",
+    "task": "Trackmania-läge för bromssladden och däckspår",
+    "files": [
+      "src/skidMarks.ts",
+      "src/main.ts",
+      "src/car.ts",
+      "src/config.ts",
+      "src/tuning/params.ts",
+      "tests/tapDrift.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "Förinställningens värden är egna antaganden utifrån skriftliga beskrivningar, inte uppmätta. npm test (96) och bygge körda; sladd vid 185 km/h sedd i headless Chrome, spåren syns bara svagt i bilden. Körkänslan inte provad. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-27T17:48:24+01:00",
+    "task": "Valbart sladdläge Kart: hopp, låst sladd, gnistor och turbo",
+    "files": [
+      "src/kartDrift.ts",
+      "src/sparks.ts",
+      "src/car.ts",
+      "src/carView.ts",
+      "src/main.ts",
+      "src/menu.ts",
+      "src/driftMeter.ts",
+      "src/config.ts",
+      "src/tuning/params.ts",
+      "index.html",
+      "tests/kartDrift.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "npm test (101) och bygge körda. Sladd, mätare och gnistor sedda i headless Chrome (gnistorna med tillfälligt sänkt första turbosteg). Körkänsla och handkontroll inte provade. Rekord delas mellan lägena. Inte incheckad."
   }
 ]

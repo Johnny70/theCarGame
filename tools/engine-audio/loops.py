@@ -7,7 +7,6 @@ import sys
 import wave
 
 SOURCE, TARGET = map(pathlib.Path, sys.argv[1:3])
-POINTS = [1500, 2500, 3500, 4500, 5500, 6500, 7500, 8500]
 PEAK = 26000  # högsta nivå med gas, gemensam förstärkning för hela motorn
 
 
@@ -54,20 +53,22 @@ def rms(samples: list[float]) -> float:
     return math.sqrt(sum(v * v for v in samples) / len(samples))
 
 
-for engine in ('v10', 'v8'):
+for engine in sorted(p.name for p in SOURCE.iterdir()):
+    points = sorted(int(p.stem[3:]) for p in (SOURCE / engine).glob('on-*.wav'))
+    kinds = ('on', 'off') if (SOURCE / engine / f'off-{points[0]}.wav').exists() else ('on',)
     log = (SOURCE / engine / 'idle.log').read_text()
     speeds = [float(m) for m in re.findall(r'rpm=(\d+)', log)[-8:]]
     idle_rpm = sum(speeds) / len(speeds)
     x, rate = read(SOURCE / engine / 'idle.wav')
     idle = loop(x, idle_length(x, rate, idle_rpm), 1500)
     loops = {}
-    for rpm in POINTS:
-        for kind in ('on', 'off'):
+    for rpm in points:
+        for kind in kinds:
             x, rate = read(SOURCE / engine / f'{kind}-{rpm}.wav')
             cycle = rate * 120 / rpm  # hela arbetscykler ger en ren skarv
             loops[f'{kind}-{rpm}'] = loop(x, round(cycle * round(1.6 * rate / cycle)), 2000)
     gain = PEAK / max(abs(v) for name, s in loops.items() if name.startswith('on') for v in s)
-    idle_gain = min(rms(loops['on-1500']) * 0.6 / rms(idle), PEAK / max(abs(v) for v in idle) / gain)
+    idle_gain = min(rms(loops[f'on-{points[0]}']) * 0.6 / rms(idle), PEAK / max(abs(v) for v in idle) / gain)
     out = TARGET / engine
     out.mkdir(parents=True, exist_ok=True)
     write(out / 'idle.wav', idle, rate, gain * idle_gain)

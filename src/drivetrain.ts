@@ -31,16 +31,52 @@ const REV_RESPONSE = 8 // hur snabbt varven följer gasen på stället
 
 const clamp = (rpm: number): number => Math.min(Math.max(rpm, ENGINE.idleRpm), 1)
 
-/** `atStart` är sant tills föraren kommit iväg: motorn stängs då inte av, och gas varvar den. */
-export function createDrivetrain(): (speed: number, pedal: boolean, dt: number, atStart?: boolean) => EngineState {
+interface Box {
+  gear: number
+  rpm: number // dit varvtalet är på väg
+}
+
+/**
+ * Arkadväxellåda. Med gas klättrar varvet i egen takt, så att varje växel hinner sjunga
+ * även när bilen redan är uppe i fart. Utan gas rullar varvet ned mot det farten ger.
+ */
+function shift(box: Box, speed: number, pedal: boolean, pressed: boolean, dt: number): Box {
+  const reachable = gearFor(speed)
+  if (!pedal) {
+    const gear = Math.min(box.gear, reachable)
+    const rpm = gear === reachable ? engineRpm(speed) - ENGINE.coastDrop : Math.max(box.rpm - dt * ENGINE.coastDrop, ENGINE.shiftRpm)
+    return { gear, rpm }
+  }
+  // Mot en vägg eller i låg fart får lådan inte springa ifrån bilen.
+  const highest = Math.min(reachable + 1, ENGINE.gearTops.length)
+  const gear = Math.min(box.gear, highest)
+  const low = gear === 1 ? ENGINE.idleRpm : ENGINE.shiftRpm
+  // Trycket på gasen märks direkt.
+  const from = Math.min(box.rpm, ENGINE.loadedMax) + (pressed ? ENGINE.flare : 0)
+  const step = (dt * (ENGINE.loadedMax - low)) / ENGINE.gearSeconds
+  if (gear < highest) {
+    return from + step < ENGINE.loadedMax ? { gear, rpm: from + step } : { gear: gear + 1, rpm: ENGINE.shiftRpm }
+  }
+  // Sista växeln kryper allt långsammare mot taket, så att tonen fortsätter leva på raksträckan.
+  const left = Math.max(ENGINE.loadedMax - from, 0)
+  return { gear, rpm: ENGINE.loadedMax - left * Math.exp(-step / (ENGINE.loadedMax - low)) }
+}
+
+/**
+ * `atStart` är sant tills föraren kommit iväg: motorn stängs då inte av, och gas varvar den.
+ * `airborne` är sant när hjulen släppt marken: då går motorn obelastad helt ut.
+ */
+export function createDrivetrain(): (speed: number, pedal: boolean, dt: number, atStart?: boolean, airborne?: boolean) => EngineState {
   let revs = ENGINE.idleRpm
   let secondsStill = Infinity // avstängd tills bilen används
-  let previousGear = 1
+  let box: Box = { gear: 1, rpm: ENGINE.idleRpm }
+  let pressed = false
   const follow = (target: number, rate: number, dt: number): void => {
     revs += (target - revs) * (1 - Math.exp(-rate * dt))
   }
-  return (speed, pedal, dt, atStart = false) => {
+  return (speed, pedal, dt, atStart = false, airborne = false) => {
     if (atStart) {
+      box = { gear: 1, rpm: ENGINE.idleRpm }
       follow(pedal ? START_BOOST.revRpm : ENGINE.idleRpm, REV_RESPONSE, dt)
       secondsStill = 0
       return { running: true, rpm: revs, gear: 'N' }
@@ -50,17 +86,19 @@ export function createDrivetrain(): (speed: number, pedal: boolean, dt: number, 
     const running = isEngineRunning(secondsStill)
     if (!running) {
       revs = ENGINE.idleRpm
+      box = { gear: 1, rpm: ENGINE.idleRpm }
       return { running, rpm: 0, gear: 'N' }
     }
 
-    const gear = gearFor(speed)
-    if (gear < previousGear) revs = clamp(revs + ENGINE.blip)
-    previousGear = gear
-    const target = clamp(engineRpm(speed) + (pedal ? ENGINE.flare : moving ? -ENGINE.coastDrop : 0))
+    const previous = box.gear
+    box = shift(box, speed, pedal, pedal && !pressed, dt)
+    pressed = pedal
+    if (box.gear < previous) revs = clamp(revs + ENGINE.blip)
+    const target = airborne ? (pedal ? 1 : clamp(box.rpm)) : Math.min(clamp(box.rpm), ENGINE.loadedMax)
     follow(target, target > revs ? ENGINE.revRise : ENGINE.revFall, dt)
 
     let label = 'N'
-    if (moving) label = speed < 0 ? 'R' : String(gear)
+    if (moving) label = speed < 0 ? 'R' : String(box.gear)
     return { running, rpm: revs, gear: label }
   }
 }

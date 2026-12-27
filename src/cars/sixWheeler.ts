@@ -61,7 +61,7 @@ function createBody(m: Materials): THREE.Group {
     pod.position.x = side * 0.185
     body.add(
       pod,
-      box(m.paint, [0.014, 0.12, 0.19], [side * 0.34, 0.095, 0.655]), // nosens gavlar
+      Object.assign(box(m.paint, [0.014, 0.12, 0.19], [side * 0.34, 0.095, 0.655]), { name: side > 0 ? 'endLeft' : 'endRight' }),
       box(m.yellow, [0.004, 0.11, 0.022], [side * 0.258, 0.098, -0.005], 0.001), // gul rand
       box(m.paint, [0.014, 0.15, 0.17], [side * 0.29, 0.385, -0.66]), // vinggavel
       box(m.dark, [0.016, 0.2, 0.03], [side * 0.08, 0.27, -0.66]), // vingstag
