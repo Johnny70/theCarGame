@@ -40,3 +40,14 @@ test('spaken fladdrar inte vid tröskeln, och bara en axel räknas', () => {
   const diagonal = readPad(pad({}, [0.7, 0.9]))
   assert.ok(diagonal.down && !diagonal.right)
 })
+
+test('en sned spak som darrar ger ett enda steg i menyn', () => {
+  let before = readPad(pad({}, [0.6, 0.72]))
+  assert.ok(before.down)
+  for (const axes of [[0.74, 0.72], [0.7, 0.73], [0.78, 0.7], [0.69, 0.72]]) {
+    before = readPad(pad({}, axes), before)
+    assert.ok(before.down && !before.right, `spaken vid ${axes}`)
+  }
+  const released = readPad(pad({}, [0, 0]), before)
+  assert.ok(readPad(pad({}, [0.9, 0]), released).right, 'efter släpp går det att byta riktning')
+})

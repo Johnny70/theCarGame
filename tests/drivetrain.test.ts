@@ -72,7 +72,7 @@ test('nedväxling ger en gasstöt', () => {
   assert.ok(drivetrain(limit - 0.1, false, 1 / 60).rpm > before + ENGINE.blip / 2)
 })
 
-test('maxvarv nås bara när hjulen är i luften', () => {
+test('högsta varven nås bara när hjulen är i luften', () => {
   const drivetrain = createDrivetrain()
   let highest = 0
   let rpm = 0
@@ -81,9 +81,20 @@ test('maxvarv nås bara när hjulen är i luften', () => {
     highest = Math.max(highest, rpm)
   }
   assert.ok(highest <= ENGINE.loadedMax, `${highest}`)
-  assert.ok(rpm > ENGINE.loadedMax - 0.02, 'nära taket på en lång raksträcka')
+  assert.ok(Math.abs(rpm - ENGINE.cruiseMax) < 0.01, 'planar ut under taket på en lång raksträcka')
   for (let i = 0; i < 60; i++) rpm = drivetrain(ENGINE.topSpeed, true, 1 / 60, false, true).rpm
-  assert.ok(rpm > 0.99, 'helt ut i hoppet')
+  assert.ok(rpm > ENGINE.freeMax - 0.01 && rpm <= ENGINE.freeMax, 'högre i hoppet, men inte hela vägen')
   for (let i = 0; i < 60; i++) rpm = drivetrain(ENGINE.topSpeed, true, 1 / 60).rpm
-  assert.ok(rpm <= ENGINE.loadedMax + 0.005, 'tillbaka vid landningen')
+  assert.ok(rpm <= ENGINE.cruiseMax + 0.01, 'tillbaka vid landningen')
+})
+
+test('i neutralläge varvar gasen motorn utan att växla', () => {
+  const drivetrain = createDrivetrain()
+  for (let i = 0; i < 300; i++) drivetrain(30, true, 1 / 60)
+  let state = drivetrain(0, true, 1 / 60, true)
+  for (let i = 0; i < 600; i++) {
+    state = drivetrain(0, true, 1 / 60, true)
+    assert.equal(state.gear, 'N')
+  }
+  assert.ok(state.rpm > ENGINE.idleRpm)
 })

@@ -2,10 +2,10 @@ import * as THREE from 'three'
 import type { Car } from './car.ts'
 import { paintCar } from './carPaint.ts'
 import { AXLE_HEIGHT } from './cars/parts.ts'
-import { CAR_SCALE, KART, TAP_DRIFT } from './config.ts'
+import { CAR_SCALE, RACE, TAP_DRIFT } from './config.ts'
 import { addSponsorDecals } from './sponsor.ts'
 import type { CarModel } from './cars/index.ts'
-import { bodyLift } from './rideHeight.ts'
+import { bodyHeight, bodyLift, type Drop } from './rideHeight.ts'
 import { reflect } from './sky.ts'
 
 /** Spinnande bakhjul och vridna framhjul under däckvärmningen. */
@@ -22,8 +22,11 @@ export interface CarView {
   setCar(next: Car): void
   capture(): void
   snap(): void
-  /** drift (-1 till 1) ritar bilen sned och krängande utöver vad fysiken gör. */
-  render(alpha: number, drift?: number, burnout?: Burnout): void
+  /**
+   * drift (-1 till 1) ritar bilen sned och krängande utöver vad fysiken gör.
+   * drop lyfter bilen och snurrar den runt sin längdaxel, före start.
+   */
+  render(alpha: number, drift?: number, burnout?: Burnout, drop?: Drop): void
   /** Världsläget för vänster (1) eller höger (-1) bakhjul. */
   rearWheel(side: number, target: THREE.Vector3): THREE.Vector3
 }
@@ -77,10 +80,11 @@ export function createCarView(
   /** alpha anger hur långt vi kommit mellan två fysiksteg, 0–1. */
   let shown = 0
 
-  function render(alpha: number, drift = 0, burnout?: Burnout): void {
+  function render(alpha: number, drift = 0, burnout?: Burnout, { height, roll }: Drop = { height: 0, roll: 0 }): void {
     shown += (drift - shown) * 0.25
     group.position.lerpVectors(previousPosition, position, alpha)
     group.quaternion.slerpQuaternions(previousRotation, rotation, alpha)
+    group.position.y += height // kameran följer med upp
     // Hjulens höjd i modellens mått, räknat som för fysikens hjulradie.
     const heights = wheels.map((node) => {
       const { wheel } = node.userData as { wheel: number }
@@ -88,9 +92,10 @@ export function createCarView(
       return (mount.y - car.vehicle.wheelSuspensionLength(wheel)!) / CAR_SCALE
     })
     const lift = bodyLift(heights.map((height) => height - AXLE_HEIGHT))
-    body.position.y = lift * CAR_SCALE
-    body.rotation.set(0, shown * TAP_DRIFT.visualAngle, shown * TAP_DRIFT.lean)
-    body.position.y = car.kart.hop() * KART.hopHeight
+    // Modellens nollpunkt ligger vid marken; flytta den så att bilen snurrar runt sin mitt.
+    body.position.x = RACE.dropRollPivot * Math.sin(roll)
+    body.position.y = bodyHeight(lift, car.kart.hop()) + RACE.dropRollPivot * (1 - Math.cos(roll))
+    body.rotation.set(0, shown * TAP_DRIFT.visualAngle, shown * TAP_DRIFT.lean + roll)
     if (burnout) {
       body.rotation.y = burnout.steer * 0.08 // nosen vickar med
       body.position.y += (Math.random() - 0.5) * burnout.shake

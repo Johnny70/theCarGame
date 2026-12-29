@@ -12,6 +12,7 @@ export interface TrackDef {
   pieces: string // tom när banan har en route
   route?: readonly (readonly [number, number])[]
   checkpointSpacing?: number // meter mellan mellantiderna
+  stands?: number // antal läktare; utelämnat ger en vid varje raka
   sky: keyof typeof SKIES
   medals: { gold: number; silver: number; bronze: number } // sekunder
 }
@@ -49,6 +50,7 @@ export const TRACKS: readonly TrackDef[] = [
     pieces: '',
     route: ANDERSTORP,
     checkpointSpacing: 600,
+    stands: 2, // som i verkligheten mest åskådare vid start och mål, resten är öppna fält
     medals: { gold: 65.5, silver: 71, bronze: 80 },
   },
 ]

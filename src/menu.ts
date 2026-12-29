@@ -8,6 +8,8 @@ export interface MenuActions {
   resume(): void
   toggleSound(): void
   toggleMusic(): void
+  nextPicture(): void
+  toggleStatic(): void
   nextCar(): void
   warmTyres(): void
   nextDriftStyle(): void
@@ -46,6 +48,8 @@ export function createMenu(initial: TrackDef, actions: MenuActions): Menu {
   onClick('menu-start', actions.start)
   onClick('menu-sound', actions.toggleSound)
   onClick('menu-music', actions.toggleMusic)
+  onClick('menu-picture', actions.nextPicture)
+  onClick('menu-static', actions.toggleStatic)
   onClick('menu-car', actions.nextCar)
   onClick('menu-tyres', actions.warmTyres)
   onClick('menu-drift', actions.nextDriftStyle)

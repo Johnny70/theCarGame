@@ -70,3 +70,16 @@ test('omstart ställer bilen stilla vid start', () => {
   assert.equal(car.forwardSpeed(), 0)
 })
 
+
+test('hjulens markkontakt ligger kvar i vägytan även i hög fart, för sladdspåren', () => {
+  const world = new RAPIER.World({ x: 0, y: -GRAVITY, z: 0 })
+  world.timestep = PHYSICS_STEP
+  world.createCollider(RAPIER.ColliderDesc.cuboid(1500, 1, 1500).setTranslation(0, -1.07, 0))
+  const car = createCar(world, { x: 0, y: 0.5, z: 0 }, () => true)
+  for (let i = 0; i < 8 / PHYSICS_STEP; i++) {
+    car.update({ throttle: 1, brake: 0, steer: 0, handbrake: false }, PHYSICS_STEP)
+    world.step()
+  }
+  assert.ok(car.forwardSpeed() > 50)
+  for (const wheel of [2, 3]) assert.ok(Math.abs(car.vehicle.wheelContactPoint(wheel)!.y + 0.07) < 0.005)
+})

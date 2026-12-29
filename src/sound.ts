@@ -3,7 +3,7 @@ import type { EngineState } from './drivetrain.ts'
 import { createEngineFx } from './engineFx.ts'
 import { createEngineVoices } from './engines.ts'
 import { loadLoop } from './loadLoop.ts'
-import { popCount, skidAmount } from './soundModel.ts'
+import { firingHz, popCount, skidAmount } from './soundModel.ts'
 
 export interface SoundState {
   speed: number
@@ -71,7 +71,7 @@ function createGraph(context: AudioContext) {
     wind,
     voices: createEngineVoices(context),
   }
-  const fx = createEngineFx(context, engine, buffer, master)
+  const fx = createEngineFx(context, engine, master)
   for (const voice of graph.voices) voice.output.connect(voice.dry ? engine : fx.input)
 
   loadLoop(context, 'skid.ogg', skid).catch((error) => console.error('Kunde inte ladda däckljudet', error))
@@ -127,7 +127,7 @@ export function createSound(
     })
     const pedals = { throttle, gear: Number(engine.gear) || 0 }
     const pops = engine.running && popsOn ? popCount(before, pedals, engine.rpm) : 0
-    if (pops) duckUntil = now + graph.fx.pops(pops)
+    if (pops) duckUntil = now + graph.fx.pops(pops, firingHz(engine.rpm))
     before = pedals
     const engineVolume = throttle ? SOUND.engineVolume : SOUND.engineCoastVolume
     const duck = now < duckUntil && !throttle ? ENGINE_FX.popDuck : 1

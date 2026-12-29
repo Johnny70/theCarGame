@@ -31,7 +31,9 @@ export const ENGINE = {
   gearTops: [30, 47, 60, 70, CAR.topSpeed], // m/s; valda så att varje växel hinner sjunga i en dryg sekund
   idleRpm: 0.2, // varvtal anges 0–1
   gearSeconds: 1.9, // så länge varvar en växel med full gas; arkad, så det följer inte farten
-  loadedMax: 0.92, // med hjulen i marken når motorn inte längre än så; i luften går den helt ut
+  loadedMax: 0.83, // taket med hjulen i marken: strax under det röda, som en riktig förare kör
+  cruiseMax: 0.72, // finns ingen växel kvar att lägga i planar varvet ut här, inte vid taket
+  freeMax: 0.9, // och i luften, när motorn går obelastad
   shiftRpm: 0.5, // varvtal direkt efter uppväxling
   flare: 0.1, // så mycket varvar motorn upp direkt när gasen trycks ned
   coastDrop: 0.05, // och sjunker när den släpps
@@ -79,12 +81,25 @@ export const ENGINE_FX = {
   echoSeconds: 0.35,
   echoVolume: 0.18,
   popMinRpm: 0.55, // under detta varvtal knallar det inte
-  popVolume: 2.5, // smällen i avgasröret
-  popThump: 1.6, // och det dova slaget under
+  popVolume: 1.5,
+  // Själva smällen: en tryckstöt som studsar i avgasröret.
+  popSeconds: 0.22,
+  popCrackSeconds: 0.004, // den vassa fronten
+  popBodySeconds: 0.035, // mullret efter
+  popBodyHz: 1400, // över detta dämpas mullret
+  popPipeSeconds: 0.0028, // en studs fram och tillbaka i röret, ger tonen kring 180 Hz
+  popPipeFeedback: 0.72, // så mycket finns kvar efter varje studs
+  popVariants: 6,
+  popPitchSpread: 0.35,
   popDuck: 0.3, // så mycket av motorn hörs medan det smäller
   popsOnLift: 5, // så många knallar minst när gasen släpps, plus lika många vid högsta varv
   popsOnDownshift: 3,
   popsOnUpshift: 1,
+  // Smällarna följer motorn: takt och ton räknas ur tändfrekvensen.
+  firingsPerRev: 4, // V8, fyrtakt
+  popGapMin: 20, // tändningar mellan två smällar, minst
+  popGapMax: 90, // och mest
+  popRevDrop: 0.05, // så stor andel faller varvet per smäll
 }
 export const SOUND = {
   volume: 0.6,
@@ -108,6 +123,9 @@ export const RACE = {
   countdownSeconds: 3, // snabb omstart med R
   introCountdownSeconds: 5, // start från menyn, medan kameran snurrar runt bilen
   startSetback: 4, // meter bakom startlinjen
+  dropHeight: 6, // meter; så högt hänger bilen före start
+  dropDoneBefore: 1, // sekunder före "kör" då den står på marken
+  dropRollPivot: 1, // meter över hjulens underkant, mitt i bilen
 }
 
 
@@ -120,7 +138,7 @@ export const DASHBOARD = {
   liftView: 0.11, // så stor del av skärmhöjden lyfts bilden, så att brädan inte skymmer bilen
   lights: 10, // växlingsljus
   lightsFrom: 0.55, // varvtal då det första tänds
-  lightsFull: 0.92, // och då alla lyser
+  lightsFull: 0.83, // samma som motorns tak under last // och då alla lyser
   fullG: 2, // så många g når pricken kanten vid
   needleSweep: 220, // grader mellan mätarens ändlägen
   wheelTurn: 100, // grader ratten vrids vid fullt utslag
@@ -162,12 +180,25 @@ export const SPARKS = {
   perSecond: 60, // per bakhjul
   colors: [0x3aa0ff, 0xff9a1f, 0xc25bff],
 }
+// Den analoga sändningens störningar. Mått i andel av bildens bredd eller höjd.
+export const ANALOG = {
+  skew: 0.022, // så långt överkanten drar iväg
+  skewFrom: 0.86, // där det börjar, 1 = längst upp
+  jitter: 0.0012, // radernas darr
+  fringe: 0.0012, // färgsöm
+  grain: 0.07, // brus
+  band: 0.045, // ljusbandets styrka
+  bandSeconds: 6, // en resa uppåt
+  tearSeconds: 4.5, // mellan ryckningarna
+}
 export const SKID = {
-  segments: 1200, // bitar innan de äldsta försvinner
-  width: 0.5, // meter
+  segments: 4000, // bitar innan de äldsta försvinner
+  width: 0.7, // meter
   minLength: 0.25,
   maxLength: 5,
-  opacity: 0.55,
+  lift: 0.02, // meter över marken, så att spåret inte flimrar mot asfalten
+  opacity: 0.8,
+  fromSlip: 1.5, // m/s i sidled; lägre än däckskriket, så att även vanliga svängar sätter gummi
 }
 export const SMOKE = {
   puffs: 90,
@@ -176,6 +207,9 @@ export const SMOKE = {
   opacity: 0.55,
   perSecond: 30, // puffar per bakhjul
   launchSpeed: 14, // m/s; under det spinner hjulen loss med gasen i botten
+  brakeMarks: 0.5, // så hårt bromsas det innan hjulen lämnar spår
+  landingAirSeconds: 0.2, // så länge i luften för att landningen ska ryka
+  landingPuffs: 5, // puffar per bakhjul vid landning
 }
 export const GAUGES = {
   cold: 0.2, // där temperaturmätarna vilar
@@ -200,6 +234,8 @@ export const CAMERA = {
 }
 
 export const MUSIC = {
+  // Filer i public/music, spelas i slumpad ordning. Lägg till en ny låt här.
+  tracks: ['full-speed-ahead.mp3', 'Green Light Go.mp3', 'Grand Prix Loop.mp3'],
   menuVolume: 0.9, // 0–1
   raceVolume: 0.9, // ungefär lika stark som motorn vid full gas
 }
@@ -217,7 +253,7 @@ export const START_BOOST = {
   zeroReaction: 0.55, // så sent ger ingen boost
   acceleration: 12, // extra m/s² vid 100 %
   seconds: 1.2,
-  revRpm: 0.85, // varvtal när man gasar på stället före start
+  revRpm: 0.72, // varvtal när man gasar på stället före start
 }
 
 export const GAMEPAD = {

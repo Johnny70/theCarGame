@@ -10,6 +10,20 @@ export interface Music {
   playing(): boolean
 }
 
+/**
+ * Låtarnas nummer i slumpad ordning, så att alla spelas innan någon kommer igen.
+ * `last` spelades nyss och får därför inte komma först.
+ */
+export function shuffled(count: number, last = -1, random: () => number = Math.random): number[] {
+  const order = Array.from({ length: count }, (_, i) => i)
+  for (let i = count - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1))
+    ;[order[i], order[j]] = [order[j], order[i]]
+  }
+  if (count > 1 && order[0] === last) order.push(order.shift()!)
+  return order
+}
+
 function loadChoice(): boolean {
   try {
     return localStorage.getItem(CHOICE_KEY) !== 'off'
@@ -24,12 +38,21 @@ function loadChoice(): boolean {
  * musnedtryckning, så den startar vid den första.
  */
 export function createMusic(onChange: (enabled: boolean) => void): Music {
-  const audio = new Audio(`${import.meta.env.BASE_URL}music/full-speed-ahead.mp3`)
-  audio.loop = true
+  const url = (index: number): string => `${import.meta.env.BASE_URL}music/${encodeURIComponent(MUSIC.tracks[index])}`
+  let queue = shuffled(MUSIC.tracks.length)
+  let track = queue.shift()!
+  const audio = new Audio(url(track))
   audio.volume = MUSIC.menuVolume
   audio.addEventListener('error', () => console.error('Kunde inte ladda musiken', audio.error))
   let enabled = loadChoice()
   let muted = false
+  // Nästa låt när en tar slut, och en ny blandning när alla spelats.
+  audio.addEventListener('ended', () => {
+    if (!queue.length) queue = shuffled(MUSIC.tracks.length, track)
+    track = queue.shift()!
+    audio.src = url(track)
+    sync()
+  })
 
   function sync(): void {
     const wanted = enabled && !muted && !document.hidden

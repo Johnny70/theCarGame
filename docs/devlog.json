@@ -991,5 +991,260 @@
     ],
     "outcome": "klart",
     "note": "npm test och bygge körda. Inte avlyssnat. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-28T01:15:42+01:00",
+    "task": "Eftertändningarna följer motorns tändfrekvens i takt och ton",
+    "files": [
+      "src/engineFx.ts",
+      "src/soundModel.ts",
+      "src/sound.ts",
+      "src/config.ts",
+      "tests/soundModel.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "npm test (102) och bygge körda; smällarna utlöses vid gassläpp i headless Chrome. Inte avlyssnade. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-28T01:19:20+01:00",
+    "task": "Eftertändningarna görs av motorns eget ljud, utan dovt slag",
+    "files": [
+      "src/engineFx.ts",
+      "src/config.ts"
+    ],
+    "outcome": "klart",
+    "note": "npm test (102) och bygge körda. Offline-rendering: ingen mätbar energi under 300 Hz. Inte avlyssnat. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-28T01:36:05+01:00",
+    "task": "Valbar diskret CRT-effekt med varmare färger",
+    "files": [
+      "src/crt.ts",
+      "src/main.ts",
+      "src/menu.ts",
+      "src/style.css",
+      "index.html"
+    ],
+    "outcome": "klart",
+    "note": "Värden efter Wittys lugna CRT, på som standard. npm test (102) och bygge körda, på/av provat i headless Chrome. Inte bedömd på riktig skärm. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-28T01:39:51+01:00",
+    "task": "Bildval (färg-tv, svartvit, modern) och analoga störningar",
+    "files": [
+      "src/screen.ts",
+      "src/analog.ts",
+      "src/crt.ts",
+      "src/config.ts",
+      "src/main.ts",
+      "src/menu.ts",
+      "src/style.css",
+      "index.html"
+    ],
+    "outcome": "klart",
+    "note": "npm test (102) och bygge körda, färg och svartvitt sedda i headless Chrome utan shaderfel. Rörelsen i störningarna och prestandan inte bedömda på riktig skärm. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-28T02:32:57+01:00",
+    "task": "Fel: karossen sjönk ned i hög fart sedan Kart-hoppet lades till",
+    "files": [
+      "src/rideHeight.ts",
+      "src/carView.ts",
+      "tests/rideHeight.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "Hoppet skrev över fjädringens lyft. Regressionstest tillagt; npm test och bygge körda. Inte sett i spelet. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-28T19:49:23.781Z",
+    "task": "Baktändningarna lät som knaster: ny syntes med tryckstöt i avgasrör",
+    "files": [
+      "src/engineFx.ts",
+      "src/soundModel.ts",
+      "src/sound.ts",
+      "src/config.ts",
+      "tests/soundModel.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "npm test och bygge körda. Inte avlyssnat, inte provat i webbläsare. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-28T19:59:21.754Z",
+    "task": "Fel: lådan växlade vid gas efter målgång",
+    "files": [
+      "src/main.ts",
+      "src/drivetrain.ts",
+      "tests/drivetrain.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "Efter mål går motorn i neutralläge. Test tillagt; npm test och bygge körda. Inte sett i spelet. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-28T20:04:01.743Z",
+    "task": "Kulisser: läktare vid alla rakor och blandade föremål längs banorna",
+    "files": [
+      "src/decorPlan.ts",
+      "src/scenery.ts",
+      "tests/decor.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "npm test (107) och bygge körda, skärmbilder på Ovalen och Anderstorp i headless Chrome. Prestanda och Hoppet/Serpentinen inte bedömda i spelet. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-28T20:13:23.169Z",
+    "task": "Fel: handkontrollens spak hoppade i menyn (andra gången)",
+    "files": [
+      "src/gamepad.ts",
+      "tests/gamepad.test.ts",
+      "tests/menu.browser.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "Spaken låser riktningen tills den släpps. Darr-fallet återskapat i test före rättningen. Nytt menytest i Chrome ingår i npm test. Inte provat med fysisk kontroll; att detta var användarens symptom är en bedömning. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-28T20:13:23.170Z",
+    "task": "Bilen släpps från 6 m vid start",
+    "files": [
+      "src/config.ts",
+      "src/trackBuilder.ts",
+      "tests/drop.test.ts",
+      "tests/driftWall.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "npm test (111) och bygge körda. Inte sett i spelet. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-28T20:20:27.275Z",
+    "task": "Barrelroll under fallet vid start, rök vid landning, bilen står på marken bakom menyn",
+    "files": [
+      "src/config.ts",
+      "src/rideHeight.ts",
+      "src/carView.ts",
+      "src/car.ts",
+      "src/stage.ts",
+      "src/main.ts",
+      "tests/drop.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "npm test (112) och bygge körda. Roll, röksky och bilen i menyn sedda på skärmbilder i headless Chrome. Inte provkört av användaren. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-28T20:26:18.582Z",
+    "task": "Färre läktare på Anderstorp; bilen hänger i luften bakom menyn igen",
+    "files": [
+      "src/tracks.ts",
+      "src/decorPlan.ts",
+      "src/car.ts",
+      "src/stage.ts",
+      "src/main.ts",
+      "tests/decor.test.ts",
+      "tests/drop.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "Att bilen stod på marken i menyn var en felaktig rättning, återtagen. npm test (112) och bygge körda, Anderstorps start sedd i headless Chrome. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-28T20:32:24.085Z",
+    "task": "Nedstigning och roll följer nedräkningen, fler sladdspår",
+    "files": [
+      "src/rideHeight.ts",
+      "src/carView.ts",
+      "src/main.ts",
+      "src/config.ts",
+      "src/trackBuilder.ts",
+      "tests/drop.test.ts",
+      "tests/driftWall.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "Bilen är nere 1 s före start. npm test (112) och bygge körda, nedstigningen sedd i headless Chrome. Sladdspåren vid sväng och broms inte tydligt bekräftade på skärmbild. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-28T20:35:45.531Z",
+    "task": "Fel: sladdspåren försvann under asfalten i fart. CRT med störningar förvalt",
+    "files": [
+      "src/main.ts",
+      "src/config.ts",
+      "src/screen.ts",
+      "tests/car.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "Spårens höjd tas från hjulets markkontakt. Störningarna är på även vid minskad rörelse, på användarens begäran. npm test (113) och bygge körda, spår sedda i headless Chrome. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-28T20:42:15.689Z",
+    "task": "Motorn varvar inte ur; skalor på mätarna",
+    "files": [
+      "src/config.ts",
+      "src/drivetrain.ts",
+      "src/tachometer.ts",
+      "src/style.css",
+      "tests/drivetrain.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "Tak 0,83 under last (ca 7 500), 0,9 i luften, 0,78 stillastående. npm test (113) och bygge körda, mätarna sedda i headless Chrome. Ljudet inte avlyssnat. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-28T20:46:12.932Z",
+    "task": "Motorn upplevdes varva ut och hänga kvar",
+    "files": [
+      "src/config.ts",
+      "src/drivetrain.ts",
+      "tests/drivetrain.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "Sista möjliga växeln planar ut på 0,72 (ca 6 500), stillastående gas 0,72. npm test (113) och bygge körda, varvförloppet simulerat. Inte avlyssnat. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-28T20:49:17.085Z",
+    "task": "Låtlista för spelmusiken",
+    "files": [
+      "src/music.ts",
+      "src/config.ts",
+      "tests/music.test.ts"
+    ],
+    "outcome": "klart",
+    "note": "Låtarna i MUSIC.tracks spelas i tur och ordning. npm test och bygge körda. Byte mellan två låtar inte avlyssnat. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-28T20:54:54.326Z",
+    "task": "Green Light Go tillagd, låtarna slumpas",
+    "files": [
+      "src/config.ts",
+      "src/music.ts",
+      "tests/music.test.ts",
+      "public/music/License.txt"
+    ],
+    "outcome": "klart",
+    "note": "npm test och bygge körda. Inte avlyssnat. public/music/spel-210702.mp4 är en skärminspelning som följer med i bygget, lämnad orörd. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-28T20:59:44.648Z",
+    "task": "Grand Prix Loop tillagd i låtlistan",
+    "files": [
+      "src/config.ts",
+      "public/music/License.txt"
+    ],
+    "outcome": "klart",
+    "note": "npm test och bygge körda. Inte avlyssnad. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-28T21:16:09.615Z",
+    "task": "Fel: sladdspår syntes inte vid körning",
+    "files": [
+      "src/config.ts",
+      "src/main.ts"
+    ],
+    "outcome": "klart",
+    "note": "Spår redan från 1,5 m/s sidglid (vanliga svängar når högst 2,3), bredare och mörkare, ligger kvar vid omstart och rensas vid banbyte. npm test (115) och bygge körda, spåren sedda tydligt i headless Chrome med GPU. Körkameran döljer dem delvis direkt bakom bilen. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-29T17:10:47.209Z",
+    "task": "Tog bort skärminspelningen ur musikmappen, checkade in och pushade",
+    "files": [
+      "public/music/spel-210702.mp4",
+      "docs/devlog.json"
+    ],
+    "outcome": "npm test 115/115 och bygget gick igenom före incheckning.",
+    "note": "Kopian i Documents var identisk. Retro Grand Prix at Anderstorp.png i rotmappen lämnades utanför."
   }
 ]

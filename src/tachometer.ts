@@ -58,9 +58,21 @@ export function createTachometer(canvas: HTMLCanvasElement): Tachometer {
     if (shown > 0.05) arc(0, shown, 102, 10, hot ? '#ff3b30' : '#29d3ff')
     context.shadowBlur = 0
 
+    // Delstreck varje halvt tusental, längre vid de hela.
+    for (let half = 0; half <= MAX_RPM * 2; half++) {
+      const a = angle(half / 2)
+      const from = half % 2 ? 93 : 90
+      context.beginPath()
+      context.moveTo(center + Math.cos(a) * from, center + Math.sin(a) * from)
+      context.lineTo(center + Math.cos(a) * 96, center + Math.sin(a) * 96)
+      context.lineWidth = half % 2 ? 1 : 2
+      context.strokeStyle = half / 2 >= REDLINE ? '#ff6b61' : '#ffffffc0'
+      context.stroke()
+    }
+
     for (let i = 0; i <= MAX_RPM; i++) {
       const a = angle(i)
-      text(String(i), center + Math.cos(a) * 82, center + Math.sin(a) * 82, 14, i >= REDLINE ? '#ff6b61' : '#fff')
+      text(String(i), center + Math.cos(a) * 78, center + Math.sin(a) * 78, 14, i >= REDLINE ? '#ff6b61' : '#fff')
     }
 
     const a = angle(shown)

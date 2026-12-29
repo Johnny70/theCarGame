@@ -57,16 +57,18 @@ function shift(box: Box, speed: number, pedal: boolean, pressed: boolean, dt: nu
   if (gear < highest) {
     return from + step < ENGINE.loadedMax ? { gear, rpm: from + step } : { gear: gear + 1, rpm: ENGINE.shiftRpm }
   }
-  // Sista växeln kryper allt långsammare mot taket, så att tonen fortsätter leva på raksträckan.
-  const left = Math.max(ENGINE.loadedMax - from, 0)
-  return { gear, rpm: ENGINE.loadedMax - left * Math.exp(-step / (ENGINE.loadedMax - low)) }
+  // Sista växeln kryper allt långsammare upp och planar ut en bit under taket, så att motorn
+  // inte ligger och skriker på raksträckan.
+  const left = Math.max(ENGINE.cruiseMax - from, 0)
+  return { gear, rpm: ENGINE.cruiseMax - left * Math.exp(-step / (ENGINE.cruiseMax - low)) }
 }
 
 /**
- * `atStart` är sant tills föraren kommit iväg: motorn stängs då inte av, och gas varvar den.
+ * `neutral` är sant innan föraren kommit iväg och efter målgång: motorn stängs då inte av,
+ * och gas varvar den utan att växla.
  * `airborne` är sant när hjulen släppt marken: då går motorn obelastad helt ut.
  */
-export function createDrivetrain(): (speed: number, pedal: boolean, dt: number, atStart?: boolean, airborne?: boolean) => EngineState {
+export function createDrivetrain(): (speed: number, pedal: boolean, dt: number, neutral?: boolean, airborne?: boolean) => EngineState {
   let revs = ENGINE.idleRpm
   let secondsStill = Infinity // avstängd tills bilen används
   let box: Box = { gear: 1, rpm: ENGINE.idleRpm }
@@ -74,8 +76,8 @@ export function createDrivetrain(): (speed: number, pedal: boolean, dt: number, 
   const follow = (target: number, rate: number, dt: number): void => {
     revs += (target - revs) * (1 - Math.exp(-rate * dt))
   }
-  return (speed, pedal, dt, atStart = false, airborne = false) => {
-    if (atStart) {
+  return (speed, pedal, dt, neutral = false, airborne = false) => {
+    if (neutral) {
       box = { gear: 1, rpm: ENGINE.idleRpm }
       follow(pedal ? START_BOOST.revRpm : ENGINE.idleRpm, REV_RESPONSE, dt)
       secondsStill = 0
@@ -94,7 +96,7 @@ export function createDrivetrain(): (speed: number, pedal: boolean, dt: number, 
     box = shift(box, speed, pedal, pedal && !pressed, dt)
     pressed = pedal
     if (box.gear < previous) revs = clamp(revs + ENGINE.blip)
-    const target = airborne ? (pedal ? 1 : clamp(box.rpm)) : Math.min(clamp(box.rpm), ENGINE.loadedMax)
+    const target = airborne ? (pedal ? ENGINE.freeMax : clamp(box.rpm)) : Math.min(clamp(box.rpm), ENGINE.loadedMax)
     follow(target, target > revs ? ENGINE.revRise : ENGINE.revFall, dt)
 
     let label = 'N'

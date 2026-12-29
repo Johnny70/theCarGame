@@ -1,6 +1,8 @@
 // Tolkar en handkontroll enligt webbläsarens standardlayout (Xbox, PlayStation m.fl.).
 import { GAMEPAD } from './config.ts'
 
+type Flick = 'up' | 'down' | 'left' | 'right'
+
 const BUTTON = { a: 0, b: 1, x: 2, y: 3, lt: 6, rt: 7, view: 8, menu: 9, up: 12, down: 13, left: 14, right: 15 }
 
 export interface PadSnapshot {
@@ -24,6 +26,7 @@ export interface PadState {
   right: boolean
   lab: boolean // visar labbpanelen i utvecklingsläget
   compare: boolean // växlar uppsättning A/B
+  flicked: Flick | null // dit spaken förts, för menyn
 }
 
 /** Tar bort glappet runt viloläget och sträcker ut resten till hela 0–1. */
@@ -39,9 +42,16 @@ export function readPad(pad: PadSnapshot, before?: PadState | null): PadState {
   // Kurvan ger finare styrning nära mitten utan att ta bort fullt utslag.
   const stick = Math.min(Math.abs(beyond(x, GAMEPAD.stickDeadzone)), 1) ** GAMEPAD.stickCurve * Math.sign(x)
   const dpad = Number(button(BUTTON.left)) - Number(button(BUTTON.right))
-  // I menyn räknas bara den axel spaken förs mest åt, och den ska nästan släppas innan nästa steg.
-  const flick = (value: number, other: number, held: boolean): boolean =>
-    value > (held ? GAMEPAD.menuRelease : GAMEPAD.menuStick) && value >= Math.abs(other)
+  // I menyn låser spaken sin riktning tills den nästan släppts, så att en sned spak som
+  // darrar inte hoppar mellan två riktningar. Ett nytt steg tas längs den axel den förs mest.
+  const along: Record<Flick, number> = { up: -y, down: y, left: -x, right: x }
+  const held = before?.flicked
+  const flicked =
+    held && along[held] > GAMEPAD.menuRelease
+      ? held
+      : ((Object.keys(along) as Flick[]).find(
+          (to) => along[to] > GAMEPAD.menuStick && along[to] >= Math.max(Math.abs(x), Math.abs(y)),
+        ) ?? null)
 
   return {
     throttle: trigger(BUTTON.rt),
@@ -53,10 +63,11 @@ export function readPad(pad: PadSnapshot, before?: PadState | null): PadState {
     select: button(BUTTON.a),
     lab: button(BUTTON.view),
     compare: button(BUTTON.x),
+    flicked,
     back: button(BUTTON.b),
-    up: button(BUTTON.up) || flick(-y, x, before?.up ?? false),
-    down: button(BUTTON.down) || flick(y, x, before?.down ?? false),
-    left: button(BUTTON.left) || flick(-x, y, before?.left ?? false),
-    right: button(BUTTON.right) || flick(x, y, before?.right ?? false),
+    up: button(BUTTON.up) || flicked === 'up',
+    down: button(BUTTON.down) || flicked === 'down',
+    left: button(BUTTON.left) || flicked === 'left',
+    right: button(BUTTON.right) || flicked === 'right',
   }
 }

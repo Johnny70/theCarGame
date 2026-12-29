@@ -1,11 +1,12 @@
 import RAPIER from '@dimforge/rapier3d-compat'
 import * as THREE from 'three'
-import type { CarInput, DriftStyle } from './car.ts'
+import { type CarInput, type DriftStyle } from './car.ts'
 import { countdownPose, menuPose, WARMUP_POSE } from './cameraPose.ts'
 import { CARS, findCar } from './cars/index.ts'
+import { dropPose } from './rideHeight.ts'
 import { createCarView } from './carView.ts'
 import { createChaseCamera } from './chaseCamera.ts'
-import { DRIFT, DRIFT_BOOST, ENGINE, EXPLOSION, PEDAL_PRESSED, CAR_SCALE, PHYSICS_STEP, RACE, SPARKS, SMOKE, TAP_DRIFT, TYRES } from './config.ts'
+import { DRIFT, DRIFT_BOOST, ENGINE, EXPLOSION, PEDAL_PRESSED, PHYSICS_STEP, RACE, SPARKS, SKID, SMOKE, TAP_DRIFT, TYRES } from './config.ts'
 import { createDriftBoost } from './driftBoost.ts'
 import { createDashboard } from './dashboard.ts'
 import { createDriftMeter } from './driftMeter.ts'
@@ -23,6 +24,8 @@ import { createStartBoost } from './startBoost.ts'
 import { createSkidMarks } from './skidMarks.ts'
 import { createSparks } from './sparks.ts'
 import { createSplash } from './splash.ts'
+import { createScreen } from './screen.ts'
+import { createAnalog } from './analog.ts'
 import { createSmoke } from './smoke.ts'
 import { createWarmup } from './warmup.ts'
 import { createWarmupView } from './warmupView.ts'
@@ -130,6 +133,8 @@ const dashboard = createDashboard(document.querySelector<HTMLElement>('#hud')!, 
 let previousSpeed = 0
 
 let snapCamera = true
+let dropHeight = 0 // så högt över marken bilen ritas före start
+let airSeconds = 0 // hur länge hjulen varit i luften
 function placeAtStart(countdownSeconds?: number): void {
   stage.car.reset()
   stage.race.restart(countdownSeconds)
@@ -138,11 +143,11 @@ function placeAtStart(countdownSeconds?: number): void {
   tuned = false
   explosion.clear()
   smoke.clear()
-  skidMarks.clear()
   sparks.clear()
   exploded = false
   view.snap()
   snapCamera = true
+  airSeconds = 0
 }
 
 // Kameraturen runt bilen hör till starter från menyn; R ska gå fort.
@@ -160,6 +165,7 @@ async function selectTrack(id: string): Promise<void> {
     stage = next
     showStage()
     view.setCar(stage.car)
+    skidMarks.clear() // gummit hör till den förra banan
     placeAtStart()
     started = showIntro = false
     history.replaceState(null, '', `?bana=${encodeURIComponent(id)}`) // så att omladdning behåller banan
@@ -172,6 +178,12 @@ async function selectTrack(id: string): Promise<void> {
   }
 }
 
+const screen = createScreen(
+  document.querySelector<HTMLElement>('#menu-picture')!,
+  document.querySelector<HTMLElement>('#menu-static')!,
+)
+const analog = createAnalog(renderer)
+
 const menu = createMenu(stage.layout.def, {
   start: () => {
     placeAtStart(RACE.introCountdownSeconds)
@@ -182,6 +194,8 @@ const menu = createMenu(stage.layout.def, {
   resume: () => menu.close(),
   toggleSound: sound.toggleMute,
   toggleMusic: music.toggle,
+  nextPicture: () => screen.nextPicture(),
+  toggleStatic: () => screen.toggleStatic(),
   nextCar: () => {
     carModel = CARS[(CARS.indexOf(carModel) + 1) % CARS.length]
     localStorage.setItem(CAR_KEY, carModel.id)
@@ -325,10 +339,16 @@ renderer.setAnimationLoop((time) => {
   const tap = paused ? 0 : car.tapAmount()
   const warming = tyres.active()
   burnoutSpin += warming ? input.throttle * dt * 60 : 0
+  const before = race.state()
+  // Under däckvärmningen står bilen på marken.
+  const drop = before.phase === 'countdown' && !warming ? dropPose(before.countdown, before.countdownTotal) : { height: 0, roll: 0 }
+  const landed = dropHeight > 0 && drop.height === 0 && !warming
+  dropHeight = drop.height
   view.render(
     accumulator / PHYSICS_STEP,
     tap,
     warming ? { spin: burnoutSpin, steer: input.steer, shake: input.throttle * 0.04 } : undefined,
+    drop,
   )
   showWarmup(tyres)
   // Spöket ritas vid samma tidpunkt som bilen, ett delsteg efter fysiken.
@@ -347,11 +367,11 @@ renderer.setAnimationLoop((time) => {
   sun.position.copy(view.group.position).add(sunOffset)
   sun.target.position.copy(view.group.position)
   const speed = car.forwardSpeed()
-  const atStart = warming || state.phase === 'countdown' || (state.phase === 'racing' && startBoost.waiting())
+  const neutral = warming || state.phase === 'countdown' || state.phase === 'finished' || (state.phase === 'racing' && startBoost.waiting())
   // Bromsen är gaspedal bara när den backar, så att inbromsning inte varvar motorn.
   const gas = input.throttle > PEDAL_PRESSED
   const pedal = gas || (input.brake > PEDAL_PRESSED && speed < ENGINE.stillSpeed)
-  const engine = drivetrain(speed, pedal, dt, atStart, car.airborne())
+  const engine = drivetrain(speed, pedal, dt, neutral, car.airborne())
   if (paused) Object.assign(engine, { running: false, rpm: 0 })
   raceHud.update(state, dt)
   const { kart } = car
@@ -401,16 +421,40 @@ renderer.setAnimationLoop((time) => {
   for (; smokeDue >= 1; smokeDue--) {
     for (const side of [1, -1]) smoke.puff(view.rearWheel(side, wheelPosition), warming && tyres.rear() > TYRES.greenTo)
   }
-  if (!paused) smoke.update(dt)
+  if (!paused) {
+    if (car.airborne()) airSeconds += dt
+    else {
+      // En snabb rökpuff när bilen slår i backen.
+      if (landed || airSeconds > SMOKE.landingAirSeconds) {
+        for (let i = 0; i < SMOKE.landingPuffs; i++) {
+          for (const side of [1, -1]) {
+            view.rearWheel(side, wheelPosition).x += (Math.random() - 0.5) * 2
+            wheelPosition.z += (Math.random() - 0.5) * 2
+            smoke.puff(wheelPosition)
+          }
+        }
+      }
+      airSeconds = 0
+    }
+    smoke.update(dt)
+  }
   sparksDue = !paused && car.kart.level() > 0 ? sparksDue + SPARKS.perSecond * dt : 0
   for (; sparksDue >= 1; sparksDue--) {
     for (const side of [1, -1]) sparks.spray(view.rearWheel(side, wheelPosition), car.kart.level(), carried.copy(car.body.linvel()))
   }
   if (!paused) sparks.update(dt)
+  // Spår så snart däcken släpper, även utan rök.
+  const marking =
+    smoking ||
+    (!paused && !car.airborne() && (Math.abs(car.slipSpeed()) > SKID.fromSlip || (input.brake > SMOKE.brakeMarks && speed > SMOKE.launchSpeed)))
   ;[1, -1].forEach((side, wheel) => {
-    if (!smoking) return skidMarks.lift(wheel)
-    view.rearWheel(side, wheelPosition).y -= 0.05 * CAR_SCALE - 0.02 // ner till marken
+    // Höjden tas från hjulets kontakt med marken; bilen sjunker ihop i fart och spåret
+    // hamnade annars under asfalten.
+    const ground = car.vehicle.wheelContactPoint(2 + wheel)
+    if (!marking || !ground) return skidMarks.lift(wheel)
+    view.rearWheel(side, wheelPosition).y = ground.y + SKID.lift
     skidMarks.draw(wheel, wheelPosition)
   })
   renderer.render(scene, chase.camera)
+  if (screen.disturbed()) analog(time / 1000)
 })

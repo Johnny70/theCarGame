@@ -1,6 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat'
 import * as THREE from 'three'
 import { ROAD_SCALE } from './config.ts'
+import { planDecor } from './decorPlan.ts'
 import { centered, loadModel } from './models.ts'
 import { createRampColliders } from './rampColliders.ts'
 import { createRoadRibbon } from './roadRibbon.ts'
@@ -93,7 +94,12 @@ export async function createScenery(scene: THREE.Object3D, world: RAPIER.World, 
     copy.scale.y *= flatten
   }
 
-  // Träd längs båda sidor, men aldrig nära någon del av banan.
+  const decor = planDecor(layout)
+  const names = [...new Set(decor.map((d) => d.model))]
+  const props = new Map(await Promise.all(names.map(async (n) => [n, centered(await loadModel(n))] as const)))
+  for (const d of decor) place(props.get(d.model)!, d.x, GROUND_Y, d.z, d.scale, d.turn)
+
+  // Träd längs båda sidor, men aldrig nära någon del av banan eller inne i en kuliss.
   let next = 0
   for (const p of layout.path) {
     if (p.distance < next) continue
@@ -103,7 +109,8 @@ export async function createScenery(scene: THREE.Object3D, world: RAPIER.World, 
       const x = p.x + p.dz * reach
       const z = p.z - p.dx * reach
       const free = layout.path.every((other) => Math.hypot(other.x - x, other.z - z) > BARRIER_OFFSET + 6)
-      if (free) place(tree, x, GROUND_Y, z, TREE_SCALE)
+      const clear = decor.every((d) => Math.hypot(d.x - x, d.z - z) > d.radius + 2)
+      if (free && clear) place(tree, x, GROUND_Y, z, TREE_SCALE)
     }
   }
 }
