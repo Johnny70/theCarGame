@@ -357,6 +357,20 @@ export const AUTO_DRIFT = {
   release: 0.35, // sekunder att räta upp
 }
 
+// Arkadkörning, efter idén i Kenneys Starter Kit Racing (MIT): ratten vrider bilen direkt och
+// färdriktningen hinner ikapp strax efter. Däckfysiken är avstängd.
+export const ARCADE = {
+  turn: 2.3, // radianer/s med full ratt
+  response: 18, // hur snabbt ratten slår igenom, 1/s
+  fullTurnSpeed: 9, // m/s; under det svänger bilen mindre
+  highSpeedCalm: 0.3, // andel mindre sväng i toppfart
+  grip: 13, // hur snabbt färdriktningen följer nosen, 1/s. Lägre ger längre sladd
+  slideGrip: 5, // samma med handbromsen intryckt
+  slideTurn: 1.35, // så mycket snävare med handbromsen intryckt
+  brake: 34, // m/s²
+  coast: 7, // m/s² utan gas
+}
+
 export const DRIFT_BOOST = {
   angle: 0.15, // radianer; så snett måste bilen stå för att ladda
   minSeconds: 0.4, // kortare sladdar ger ingenting

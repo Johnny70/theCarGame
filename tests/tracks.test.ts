@@ -35,7 +35,7 @@ test('ingen bana korsar eller tränger sig in på sig själv', () => {
 
 test('okända bitar och okänd bana hanteras', () => {
   assert.throws(() => buildTrack({ ...TRACKS[0], pieces: 'S X' }), /Okänd bit 'X'/)
-  assert.equal(findTrack('finns-inte'), TRACKS[0])
+  assert.equal(findTrack('finns-inte').id, 'anderstorp1')
 })
 
 for (const def of TRACKS) {

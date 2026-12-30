@@ -29,6 +29,8 @@ export interface Race {
   step(from: Point, to: Point, pose: Pose, dt: number): RaceEvent
   /** Det avslutade loppets körning, för reprisen; null innan man gått i mål. */
   recording(): Run | null
+  /** Byter vilket rekord loppet jämförs med, t.ex. vid byte av körsätt. */
+  load(best: Run | null): void
   /** Börjar om med en ny nedräkning. */
   restart(countdownSeconds?: number): void
 }
@@ -142,5 +144,9 @@ export function createRace(
   const recording = (): Run | null =>
     state.phase === 'finished' && samples.length > 1 ? { time: state.time, splits, samples } : null
 
-  return { state: () => state, step, restart, recording }
+  const load = (best: Run | null): void => {
+    state.best = best
+  }
+
+  return { state: () => state, step, load, restart, recording }
 }

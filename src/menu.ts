@@ -23,6 +23,8 @@ export interface Menu {
   close(): void
   /** Visar en annan bana som vald. */
   setTrack(next: TrackDef): void
+  /** Visar ett annat rekord utan att flytta markeringen. */
+  setBest(best: number | null): void
   /** Flyttar markeringen, för handkontrollen. */
   move(direction: Direction): void
   /** Trycker på den markerade knappen. */
@@ -96,7 +98,22 @@ export function createMenu(initial: TrackDef, actions: MenuActions): Menu {
     return last && all.includes(last) ? last : (start as HTMLButtonElement)
   }
 
+  function showBest(best: number | null): void {
+    const medal = best === null ? null : medalFor(track, best)
+    element('menu-best').textContent = best === null ? 'Inget rekord än' : `Rekord ${formatTime(best)}`
+    element('menu-medals').replaceChildren(
+      ...medalList(track).map(({ name, color, time }) => {
+        const item = document.createElement('li')
+        const taken = medal !== null && best !== null && best <= time
+        item.textContent = `${taken ? '★' : '☆'} ${name} ${formatTime(time)}`
+        item.style.color = color
+        return item
+      }),
+    )
+  }
+
   return {
+    setBest: showBest,
     setTrack(next) {
       track = next
       showTrack()
@@ -125,17 +142,7 @@ export function createMenu(initial: TrackDef, actions: MenuActions): Menu {
       menu.hidden = false
       resume.hidden = !canResume
       start.textContent = canResume ? 'Börja om' : 'Kör'
-      const medal = best === null ? null : medalFor(track, best)
-      element('menu-best').textContent = best === null ? 'Inget rekord än' : `Rekord ${formatTime(best)}`
-      element('menu-medals').replaceChildren(
-        ...medalList(track).map(({ name, color, time }) => {
-          const item = document.createElement('li')
-          const taken = medal !== null && best !== null && best <= time
-          item.textContent = `${taken ? '★' : '☆'} ${name} ${formatTime(time)}`
-          item.style.color = color
-          return item
-        }),
-      )
+      showBest(best)
       // Står man på banvalet stannar man där, så att man kan bläddra vidare.
       if (last !== selector) choose((canResume ? resume : start) as HTMLButtonElement)
       else choose(last)

@@ -83,6 +83,17 @@ function createGraph(context: AudioContext) {
  * Ljudfilerna finns i public/audio. Utan särskilt tillstånd släpper webbläsaren fram ljud
  * först efter en tangent- eller musnedtryckning; knappar på en handkontroll räknas inte.
  */
+const MUTE_KEY = 'theCarGame.sound'
+
+function loadMuted(): boolean {
+  try {
+    return localStorage.getItem(MUTE_KEY) === 'off'
+  } catch (error) {
+    console.warn('Kunde inte läsa ljudvalet', error)
+    return false
+  }
+}
+
 export function createSound(
   onMuteChange: (muted: boolean) => void,
   initialEngine: EngineId,
@@ -90,7 +101,7 @@ export function createSound(
   let selected = initialEngine
   let context: AudioContext | undefined
   let graph: ReturnType<typeof createGraph> | undefined
-  let muted = false
+  let muted = loadMuted()
   let before = { throttle: false, gear: 0 }
   let popsOn = true
   let duckUntil = 0 // motorn dämpas medan det smäller
@@ -140,6 +151,11 @@ export function createSound(
   function toggleMute(): void {
     muted = !muted
     if (graph) graph.master.gain.value = muted ? 0 : SOUND.volume
+    try {
+      localStorage.setItem(MUTE_KEY, muted ? 'off' : 'on')
+    } catch (error) {
+      console.warn('Kunde inte spara ljudvalet', error)
+    }
     onMuteChange(muted)
   }
 
@@ -182,6 +198,8 @@ export function createSound(
   const togglePops = (): void => {
     popsOn = !popsOn
   }
+
+  onMuteChange(muted) // visar det sparade valet
 
   return { update, togglePops, popsEnabled: () => popsOn, muted: () => muted, popping, toggleMute, setEngine, beep, boom, blocked }
 }

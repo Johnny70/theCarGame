@@ -1,5 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-compat'
-import { AUTO_DRIFT, CAR, CAR_SCALE, DRIFT, GRAVITY, KART, PEDAL_PRESSED, TAP_DRIFT } from './config.ts'
+import { ARCADE, AUTO_DRIFT, CAR, CAR_SCALE, DRIFT, GRAVITY, KART, PEDAL_PRESSED, TAP_DRIFT } from './config.ts'
 import type { DriftAssist } from './driftAssist.ts'
 import { createKartDrift, type KartDrift } from './kartDrift.ts'
 import { createTapDrift } from './tapDrift.ts'
@@ -22,8 +22,8 @@ export const WHEEL_NAMES = ['wheelFrontLeft', 'wheelFrontRight', 'wheelBackLeft'
 const FRONT = [0, 1]
 const BACK = [2, 3]
 
-/** 'auto': sladdar av sig själv i kurvor. 'classic': handbromsdrift och bromsnudd. 'kart': hopp, låst sladd och turbo. */
-export type DriftStyle = 'auto' | 'classic' | 'kart'
+/** 'arcade': ratten styr bilen direkt, utan däckfysik. 'auto': sladdar av sig själv i kurvor. 'classic': handbromsdrift och bromsnudd. 'kart': hopp, låst sladd och turbo. */
+export type DriftStyle = 'auto' | 'arcade' | 'classic' | 'kart'
 
 export interface Car {
   setDriftStyle(style: DriftStyle): void
@@ -114,6 +114,7 @@ export function createCar(
   let exitLeft = 0
   let autoSide = 0 // den enkla sladdens håll, 0 utan sladd
   let autoSize = 0 // hur stor den vuxit, 0–1
+  let arcadeSteer = 0
 
   function forwardSpeed(): number {
     const q = body.rotation()
@@ -218,8 +219,18 @@ export function createCar(
       vehicle.setWheelBrake(i, handbrake && input.throttle === 0 ? CAR.brakeImpulse * 0.5 : brake)
       vehicle.setWheelFrictionSlip(i, CAR.grip * tyres)
     }
+    // Arkadkörningen sätter själv farten; hjulen bär bara upp bilen.
+    if (style === 'arcade') {
+      for (const i of [...FRONT, ...BACK]) {
+        vehicle.setWheelEngineForce(i, 0)
+        vehicle.setWheelBrake(i, 0)
+        vehicle.setWheelFrictionSlip(i, 0)
+        vehicle.setWheelSideFrictionStiffness(i, 0)
+      }
+    }
 
     vehicle.updateVehicle(dt, undefined, undefined, isDrivable)
+    if (style === 'arcade' && isGrounded()) arcade(input, dt)
 
     const alongRoad = (turn: number): number => {
       const { x, z } = body.translation()
@@ -256,6 +267,34 @@ export function createCar(
         true,
       )
     }
+  }
+
+  /** Farten följer pedalerna, ratten vrider nosen och färdriktningen glider efter. */
+  function arcade({ throttle, brake, steer, handbrake }: CarInput, dt: number): void {
+    const q = body.rotation()
+    const v = body.linvel()
+    const heading = Math.atan2(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y))
+    const flat = Math.hypot(v.x, v.z)
+    let speed = v.x * Math.sin(heading) + v.z * Math.cos(heading) < 0 ? -flat : flat
+
+    const toward = (target: number, rate: number): number => speed + Math.max(-rate * dt, Math.min(rate * dt, target - speed))
+    const ratio = Math.min(Math.abs(speed) / CAR.topSpeed, 1)
+    const power = (2 * CAR.engineForce) / CAR.mass
+    if (throttle > 0) speed = speed < -0.5 ? toward(0, ARCADE.brake * throttle) : speed + power * (1 - ratio * ratio) * throttle * dt
+    else if (brake > 0) speed = speed > 0.5 ? toward(0, ARCADE.brake * brake) : toward(-CAR.reverseTopSpeed, (CAR.reverseForce / CAR.mass) * 2 * brake)
+    else speed = toward(0, ARCADE.coast)
+
+    arcadeSteer += (steer - arcadeSteer) * Math.min(1, ARCADE.response * dt)
+    const moving = Math.min(Math.abs(speed) / ARCADE.fullTurnSpeed, 1) * Math.sign(speed)
+    const sharper = (handbrake ? ARCADE.slideTurn : 1) * (1 + (tyres - 1) * 0.6)
+    const spin = body.angvel()
+    body.setAngvel({ x: spin.x, y: arcadeSteer * ARCADE.turn * moving * (1 - ARCADE.highSpeedCalm * ratio) * sharper, z: spin.z }, true)
+
+    const nose = speed < 0 ? heading + Math.PI : heading
+    const travel = flat > 0.5 ? Math.atan2(v.x, v.z) : nose
+    const lag = Math.atan2(Math.sin(nose - travel), Math.cos(nose - travel))
+    const course = travel + lag * Math.min(1, (handbrake ? ARCADE.slideGrip : ARCADE.grip) * dt)
+    body.setLinvel({ x: Math.abs(speed) * Math.sin(course), y: v.y, z: Math.abs(speed) * Math.cos(course) }, true)
   }
 
   /** Vinkeln från färdriktningen till nosen, med tecken. Noll i luften, vid backning och i krypfart. */
@@ -313,7 +352,7 @@ export function createCar(
     driftBlocked = 0
     tapDrift.reset()
     kart.reset()
-    autoSide = autoSize = 0
+    autoSide = autoSize = arcadeSteer = 0
     tapAmount = tapKick = tapSeconds = exitLeft = 0
     body.setTranslation(start, true)
     body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true)

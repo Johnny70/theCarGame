@@ -1611,5 +1611,47 @@
     ],
     "outcome": "Var 30:e meter, med ladana.se och idunworks.com. npm test (147) och bygge går igenom.",
     "note": "Inte incheckad."
+  },
+  {
+    "ts": "2026-12-30T19:59:30.549Z",
+    "task": "Körsättet Arkad, efter idén i Kenneys Starter Kit Racing (MIT)",
+    "files": [
+      "src/car.ts",
+      "src/config.ts",
+      "src/main.ts",
+      "src/menu.ts",
+      "src/race.ts",
+      "src/tuning/params.ts",
+      "index.html",
+      "tests/arcade.test.ts",
+      "docs/devlog.json"
+    ],
+    "outcome": "Valbart körsätt med egna rekord. npm test (150) och bygge går igenom.",
+    "note": "Testat på plan mark, inte provkört för hand. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-30T20:04:07.500Z",
+    "task": "Arkad svarade för trögt",
+    "files": [
+      "src/config.ts",
+      "src/tuning/params.ts",
+      "docs/devlog.json"
+    ],
+    "outcome": "Sidledes förflyttning efter 0,5 s ungefär tre gånger större. Testföraren klarar alla åtta banor utan smällar. npm test (150) och bygge går igenom.",
+    "note": "Inte provkörd för hand. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-30T20:09:43.506Z",
+    "task": "Arkad, Anderstorp och ljud på som förval; valen sparas",
+    "files": [
+      "src/main.ts",
+      "src/tracks.ts",
+      "src/sound.ts",
+      "tests/tracks.test.ts",
+      "tests/menu.browser.test.ts",
+      "docs/devlog.json"
+    ],
+    "outcome": "npm test (150) och bygge går igenom.",
+    "note": "Tyrrell P34, musik och färg-tv med störningar var redan förval. Publicerad."
   }
 ]

@@ -1,6 +1,6 @@
 // Inställningarna som går att labba med, och hur de läses, ändras och sparas.
 // Värdena skrivs direkt i config-objekten, som spelet läser varje bildruta.
-import { AUTO_DRIFT, CAR, DRIFT, DRIFT_ASSIST, DRIFT_BOOST, ENGINE, GAMEPAD, KART, SPEED_FEEL, TAP_DRIFT } from '../config.ts'
+import { ARCADE, AUTO_DRIFT, CAR, DRIFT, DRIFT_ASSIST, DRIFT_BOOST, ENGINE, GAMEPAD, KART, SPEED_FEEL, TAP_DRIFT } from '../config.ts'
 
 export interface Param {
   id: string
@@ -27,6 +27,14 @@ function define<T extends object>(
 }
 
 export const PARAMS: readonly Param[] = [
+  ...define('Arkad', 'ARCADE', ARCADE, [
+    ['turn', 'Svänger (rad/s)', 0.8, 4, 0.05],
+    ['grip', 'Grepp (lägre = mer sladd)', 1.5, 30, 0.5],
+    ['slideGrip', 'Grepp med handbroms', 1, 10, 0.5],
+    ['response', 'Rattens snärt', 2, 40, 0.5],
+    ['highSpeedCalm', 'Lugnare i toppfart (andel)', 0, 0.7, 0.05],
+    ['brake', 'Broms (m/s²)', 10, 60, 1],
+  ]),
   ...define('Enkel sladd', 'AUTO_DRIFT', AUTO_DRIFT, [
     ['angle', 'Största vinkel (rad)', 0, 0.6, 0.01],
     ['base', 'Storlek i början (andel)', 0, 1, 0.05],

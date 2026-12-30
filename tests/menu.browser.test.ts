@@ -110,7 +110,7 @@ test('hela menyn går att styra med spaken', { skip: !chrome && 'Chrome saknas',
 
   await send('Page.enable')
   await send('Page.addScriptToEvaluateOnNewDocument', { source: SETUP })
-  await send('Page.navigate', { url: server.resolvedUrls!.local[0] })
+  await send('Page.navigate', { url: `${server.resolvedUrls!.local[0]}?bana=oval4` }) // liten bana, så testet hinner i tid
   // Menyn är klar när banorna fyllts i.
   while (!(await run(`!!document.querySelector('#menu-track').textContent`))) await sleep(500)
   await sleep(1000)

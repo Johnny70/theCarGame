@@ -16,7 +16,7 @@ import { createGhostView } from './ghostView.ts'
 import { createInput } from './input.ts'
 import { createMenu } from './menu.ts'
 import { createMusic } from './music.ts'
-import { saveRun } from './records.ts'
+import { loadRun, saveRun } from './records.ts'
 import { applySky, SKIES } from './sky.ts'
 import { loopVantage } from './loop.ts'
 import { createReplay } from './replay.ts'
@@ -61,7 +61,10 @@ const lab = import.meta.env.DEV ? (await import('./tuning/panel.ts')).createTuni
 let tuned = false // har försöket körts med ändrade värden?
 const recordable = (): boolean => !tuned
 
-let stage = await createStage(findTrack(new URLSearchParams(location.search).get('bana')), recordable)
+const TRACK_KEY = 'theCarGame.track'
+// Adressens ?bana går före den senast valda.
+const firstTrack = new URLSearchParams(location.search).get('bana') ?? localStorage.getItem(TRACK_KEY)
+let stage = await createStage(findTrack(firstTrack), recordable)
 const view = await createCarView(scene, stage.car, renderer, carModel)
 const ghostView = createGhostView(scene)
 
@@ -108,14 +111,18 @@ let kartLevel = 0 // för att pipa när ett nytt turbosteg nås
 let kartBoosting = false
 
 const DRIFT_KEY = 'theCarGame.slide' // nytt namn, så att alla börjar på den enkla
-const DRIFT_STYLES = { auto: 'Enkel', kart: 'Kart', classic: 'Klassisk' } satisfies Record<DriftStyle, string>
+const DRIFT_STYLES = { auto: 'Enkel', arcade: 'Arkad', kart: 'Kart', classic: 'Klassisk' } satisfies Record<DriftStyle, string>
 const DRIFT_ORDER = Object.keys(DRIFT_STYLES) as DriftStyle[]
-let driftStyle = DRIFT_ORDER.find((style) => style === localStorage.getItem(DRIFT_KEY)) ?? 'auto'
+let driftStyle = DRIFT_ORDER.find((style) => style === localStorage.getItem(DRIFT_KEY)) ?? 'arcade'
 const driftButton = document.querySelector<HTMLElement>('#menu-drift')!
 const showDriftStyle = (): void => {
-  driftButton.textContent = `Sladd: ${DRIFT_STYLES[driftStyle]}`
+  driftButton.textContent = `Körsätt: ${DRIFT_STYLES[driftStyle]}`
 }
 showDriftStyle()
+// Arkadkörningen har egna rekord; dess tider går inte att jämföra med de andra.
+const recordId = (): string => stage.layout.def.id + (driftStyle === 'arcade' ? '.arcade' : '')
+const loadRecord = (): void => stage.race.load(loadRun(recordId()))
+loadRecord()
 const wheelPosition = new THREE.Vector3()
 let burnoutSpin = 0
 let smokeDue = 0 // puffar att släppa ut
@@ -169,6 +176,8 @@ async function selectTrack(id: string): Promise<void> {
     const next = await createStage(findTrack(id), recordable)
     stage.dispose()
     stage = next
+    localStorage.setItem(TRACK_KEY, id)
+    loadRecord()
     showStage()
     view.setCar(stage.car)
     skidMarks.clear() // gummit hör till den förra banan
@@ -243,6 +252,9 @@ const menu = createMenu(stage.layout.def, {
     driftStyle = DRIFT_ORDER[(DRIFT_ORDER.indexOf(driftStyle) + 1) % DRIFT_ORDER.length]
     localStorage.setItem(DRIFT_KEY, driftStyle)
     showDriftStyle()
+    loadRecord()
+    menu.setBest(stage.race.state().best?.time ?? null)
+    if (started) tuned = true // ett påbörjat försök med två körsätt räknas inte
   },
   warmTyres: () => {
     placeAtStart()
@@ -383,7 +395,7 @@ renderer.setAnimationLoop((time) => {
     if (event === 'finished' && race.state().record) {
       const best = race.state().best!
       best.car = carModel.id // spöket ska se ut som bilen som satte tiden
-      saveRun(layout.def.id, best)
+      saveRun(recordId(), best)
     }
     raceHud.show(event, race.state())
     view.capture()
@@ -442,6 +454,7 @@ renderer.setAnimationLoop((time) => {
   tachometer.update(engine, speed, dt)
   const forwards = dt > 0 && !paused ? (speed - previousSpeed) / dt : 0
   previousSpeed = speed
+  const arcadeSlide = driftStyle === 'arcade' && car.slideAngle() > DRIFT_BOOST.angle
   dashboard(
     {
       rpm: engine.rpm,
@@ -454,7 +467,7 @@ renderer.setAnimationLoop((time) => {
       pops: sound.popsEnabled(),
       warmTyres: tyres.grip() > 1,
       airborne: !paused && car.airborne(),
-      sliding: tap !== 0 || car.kart.direction() !== 0 || (input.handbrake && car.slideAngle() > DRIFT_BOOST.angle),
+      sliding: tap !== 0 || car.kart.direction() !== 0 || arcadeSlide || (input.handbrake && car.slideAngle() > DRIFT_BOOST.angle),
       popping: sound.popping(),
       music: music.playing(),
       sideways: paused ? 0 : car.body.angvel().y * speed,
@@ -470,7 +483,7 @@ renderer.setAnimationLoop((time) => {
   })
   // Rök när bakdäcken spinner eller sladdar.
   const launching = state.phase === 'racing' && input.throttle > 0.9 && speed < SMOKE.launchSpeed
-  const sliding = tap !== 0 || car.kart.direction() !== 0 || (driftStyle === 'classic' && input.handbrake && car.slideAngle() > DRIFT_BOOST.angle)
+  const sliding = tap !== 0 || car.kart.direction() !== 0 || arcadeSlide || (driftStyle === 'classic' && input.handbrake && car.slideAngle() > DRIFT_BOOST.angle)
   const smoking = !paused && !loop?.active() && !car.airborne() && (warming ? input.throttle > PEDAL_PRESSED : launching || sliding)
   smokeDue = smoking ? smokeDue + SMOKE.perSecond * dt : 0
   for (; smokeDue >= 1; smokeDue--) {

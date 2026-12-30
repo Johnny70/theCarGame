@@ -109,6 +109,8 @@ export const TRACKS: readonly TrackDef[] = [
   },
 ]
 
+const DEFAULT_TRACK = 'anderstorp1'
+
 export function findTrack(id: string | null): TrackDef {
-  return TRACKS.find((track) => track.id === id) ?? TRACKS[0]
+  return TRACKS.find((track) => track.id === id) ?? TRACKS.find((track) => track.id === DEFAULT_TRACK)!
 }
