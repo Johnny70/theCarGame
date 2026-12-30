@@ -1246,5 +1246,15 @@
     ],
     "outcome": "npm test 115/115 och bygget gick igenom före incheckning.",
     "note": "Kopian i Documents var identisk. Retro Grand Prix at Anderstorp.png i rotmappen lämnades utanför."
+  },
+  {
+    "ts": "2026-12-30T10:57:45.833Z",
+    "task": "Automatisk publicering till GitHub Pages",
+    "files": [
+      ".github/workflows/pages.yml",
+      "docs/devlog.json"
+    ],
+    "outcome": "npm test 115/115 och bygget med --base=/theCarGame/ gick igenom lokalt före push.",
+    "note": "Pages slås på med GitHub Actions som källa. Publiceringen kontrolleras efter push."
   }
 ]
