@@ -22,6 +22,13 @@ test('Monzas doserade kurva får plats', () => {
   assert.equal(parts.filter((p) => p.tilt > 0).length, 24)
 })
 
+test('Visbys ringmur står nästan hel, på insidan av banan', () => {
+  const layout = buildTrack(TRACKS.find((t) => t.landscape === 'visby')!)
+  const walls = planLandmarks(layout).filter((p) => p.h === 8 && p.finish === 'stone')
+  const built = walls.reduce((sum, p) => sum + p.w, 0)
+  assert.ok(built > 3000, `${built.toFixed(0)} m mur`)
+})
+
 test('påhittade banor får inga landmärken', () => {
   assert.equal(planLandmarks(buildTrack(TRACKS[0])).length, 0)
 })

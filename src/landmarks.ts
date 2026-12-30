@@ -2,8 +2,9 @@
 // ska stå var; allt är klossar, cylindrar, koner och kupoler som landmarkView.ts ritar.
 import { BARRIER_OFFSET, type Layout, type PathPoint, pointAt } from './trackBuilder.ts'
 import { straights } from './decorPlan.ts'
+import { VISBY_CATHEDRAL, VISBY_RUINS, VISBY_TOWERS, VISBY_WALL, VISBY_WEST } from './visby.ts'
 
-export type Landscape = 'monaco' | 'monza' | 'nurburgring' | 'anderstorp'
+export type Landscape = 'monaco' | 'monza' | 'nurburgring' | 'anderstorp' | 'visby'
 
 export type Finish = 'cottage' | 'ground' | 'wall' | 'roof' | 'stone' | 'metal' | 'concrete' | 'leaves'
 
@@ -162,6 +163,8 @@ interface Site {
   parts: Part[]
   add(model: Part[], at: number, side: number, out: number, turn?: number): boolean
   here(at: number): PathPoint
+  /** Ställer modellen på en bestämd plats i banans kartkoordinater; delar på vägen utelämnas. */
+  stand(model: Part[], x: number, z: number, turn?: number, radius?: number): void
   random(): number
 }
 
@@ -177,6 +180,11 @@ function createSite(layout: Layout): Site {
     parts,
     here,
     random: () => (seed = (seed * 48271) % 2147483647) / 2147483647,
+    stand(model, x, z, turn = 0, radius = 0) {
+      const world = z + path[0].z // banan börjar en bit bakom origo
+      parts.push(...put(model, x, world, turn).filter((p) => !onRoad([p], path)))
+      if (radius > 0) taken.push({ x, z: world, r: radius })
+    },
     /** Ställer modellen `out` meter vid sidan av banan vid sträckan `at`, längre ut om det behövs. */
     add(model, at, side, out, turn = 0) {
       const p = here(at)
@@ -285,6 +293,89 @@ function anderstorp(site: Site, layout: Layout): void {
   }
 }
 
+const WALL_HEIGHT = 8
+const LIMESTONE = 0xf3ead6
+
+/** Murens bit mellan två punkter, med tinnar. */
+function rampart(site: Site, [ax, az]: readonly [number, number], [bx, bz]: readonly [number, number]): void {
+  const run = Math.hypot(bx - ax, bz - az)
+  if (run < 0.5) return
+  const count = Math.ceil(run / 8)
+  const length = run / count
+  const turn = Math.atan2(az - bz, bx - ax)
+  const teeth = Array.from({ length: Math.floor(length / 2.6) }, (_, i) =>
+    part({ x: -length / 2 + 1.3 + i * 2.6, y: WALL_HEIGHT, w: 1.3, h: 1.1, d: 2.2, color: LIMESTONE, finish: 'stone' }),
+  )
+  const piece = [part({ w: length + 0.3, h: WALL_HEIGHT, d: 2.2, color: LIMESTONE, finish: 'stone' }), ...teeth]
+  for (let i = 0; i < count; i++) {
+    const t = (i + 0.5) / count
+    site.stand(piece, ax + (bx - ax) * t, az + (bz - az) * t, turn)
+  }
+}
+
+function wallTower(height: number): Part[] {
+  return [
+    part({ w: 9, h: height, d: 9, color: LIMESTONE, finish: 'stone' }),
+    ...[-2.6, 2.6].map((x) => part({ x, y: height - 4, z: 4.55, w: 1.2, h: 2, d: 0.1, color: 0x2b2a28 })),
+    part({ shape: 'gable', y: height, w: 10, h: 4, d: 10, color: ROOF, finish: 'roof' }),
+  ]
+}
+
+/** Domkyrkan: ett stort torn i väster (+x) och två smala i öster, med svarta huvar. */
+function cathedral(): Part[] {
+  const black = 0x26262a
+  const spire = (x: number, z: number, width: number, height: number): Part[] => [
+    part({ x, z, w: width, h: height, d: width, color: LIMESTONE, finish: 'stone' }),
+    part({ shape: 'dome', x, z, y: height, w: width * 1.15, h: width * 0.7, d: width * 1.15, color: black }),
+    part({ shape: 'cone', x, z, y: height + width * 0.6, w: width * 0.55, h: width * 1.1, d: width * 0.55, color: black }),
+  ]
+  return [
+    part({ w: 46, h: 17, d: 20, color: LIMESTONE, finish: 'stone' }),
+    part({ shape: 'vault', y: 17, w: 20, h: 9, d: 46, turn: Math.PI / 2, color: black }),
+    ...spire(28, 0, 13, 38),
+    ...spire(-25, -9, 6, 32),
+    ...spire(-25, 9, 6, 32),
+  ]
+}
+
+/** Kyrkoruin utan tak: murar med tomma fönster. */
+function ruin(): Part[] {
+  const side = (z: number): Part[] => [
+    ...[-12, -4, 4, 12].map((x) => part({ x, z, w: 3, h: 11, d: 1.6, color: LIMESTONE, finish: 'stone' })),
+    part({ y: 11, z, w: 27, h: 1.6, d: 1.6, color: LIMESTONE, finish: 'stone' }),
+    part({ z, w: 27, h: 2.5, d: 1.5, color: LIMESTONE, finish: 'stone' }),
+  ]
+  return [...side(-7), ...side(7), part({ x: 14, w: 1.6, h: 15, d: 15.6, color: LIMESTONE, finish: 'stone' })]
+}
+
+/** Banan går norrut i öster, så staden ligger till vänster hela varvet och havet utanför i väster. */
+function visby(site: Site, length: number): void {
+  const city = 1
+  const country = -1
+  for (const run of VISBY_WALL) for (let i = 1; i < run.length; i++) rampart(site, run[i - 1], run[i])
+  for (const [x, z] of VISBY_TOWERS) site.stand(wallTower(15 + site.random() * 6), x, z, site.random() * 0.4, 7)
+  const west = Math.atan2(-VISBY_WEST[1], VISBY_WEST[0])
+  site.stand(cathedral(), ...VISBY_CATHEDRAL, west, 36)
+  for (const [x, z] of VISBY_RUINS) site.stand(ruin(), x, z, west, 17)
+
+  for (let at = 0; at < length; at += 17) {
+    for (const out of [44, 68]) {
+      const color = PASTELS[Math.floor(site.random() * PASTELS.length)]
+      site.add(house(9 + site.random() * 5, 6 + site.random() * 5, 8, color), at + site.random() * 6, city, out)
+    }
+    const p = site.here(at)
+    const seaward = -p.dz * VISBY_WEST[0] + p.dx * VISBY_WEST[1] // utsidans riktning mot väster
+    if (seaward > 0.6) continue
+    site.add(oak(7 + site.random() * 6), at + site.random() * 10, country, 20 + site.random() * 40)
+  }
+  for (let at = 0; at < length; at += 40) {
+    const p = site.here(at)
+    if (-p.dz * VISBY_WEST[0] + p.dx * VISBY_WEST[1] <= 0.6) continue
+    site.add([part({ w: 44, h: 0.08, d: 120, color: 0x2a6f97 })], at, country, 80)
+    site.add(yacht(10 + site.random() * 8), at, country, 45)
+  }
+}
+
 export function planLandmarks(layout: Layout): Part[] {
   const kind = layout.def.landscape
   if (!kind) return []
@@ -293,6 +384,7 @@ export function planLandmarks(layout: Layout): Part[] {
   if (kind === 'monaco') monaco(site, length)
   else if (kind === 'monza') monza(site, length)
   else if (kind === 'nurburgring') nurburgring(site, length)
+  else if (kind === 'visby') visby(site, length)
   else anderstorp(site, layout)
   return site.parts
 }

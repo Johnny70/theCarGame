@@ -15,6 +15,7 @@ import { createExplosion } from './explosion.ts'
 import { createGhostView } from './ghostView.ts'
 import { createInput } from './input.ts'
 import { createTouch, isTouchDevice } from './touch.ts'
+import { createQuality, LEVELS } from './quality.ts'
 import { viewSize } from './viewport.ts'
 import { createMenu } from './menu.ts'
 import { createMusic } from './music.ts'
@@ -41,7 +42,9 @@ await RAPIER.init()
 const renderer = new THREE.WebGLRenderer({ antialias: true })
 const mobile = isTouchDevice()
 // Telefoner får lägre upplösning och enklare skuggor.
-renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2))
+const fullRatio = Math.min(devicePixelRatio, mobile ? 1.5 : 2)
+const fullShadow = mobile ? 1024 : 2048
+renderer.setPixelRatio(fullRatio)
 renderer.setSize(...viewSize())
 renderer.shadowMap.enabled = true
 document.querySelector('#app')!.append(renderer.domElement)
@@ -53,7 +56,7 @@ scene.fog = new THREE.Fog(0x9fd4ff, 120, 400)
 const sunOffset = new THREE.Vector3(20, 40, 10)
 const sun = new THREE.DirectionalLight(0xffffff, 2)
 sun.castShadow = true
-sun.shadow.mapSize.setScalar(mobile ? 1024 : 2048)
+sun.shadow.mapSize.setScalar(fullShadow)
 Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, far: 100 })
 scene.add(sun, sun.target, new THREE.HemisphereLight(0xffffff, 0x557755, 1.5))
 
@@ -332,6 +335,18 @@ const timer = new THREE.Timer()
 timer.connect(document)
 let accumulator = 0
 
+const quality = createQuality()
+function applyQuality(step: number): void {
+  const { scale, shadow } = LEVELS[step]
+  renderer.setPixelRatio(fullRatio * scale)
+  resize()
+  sun.castShadow = shadow > 0
+  if (shadow > 0) sun.shadow.mapSize.setScalar(Math.min(shadow, fullShadow))
+  sun.shadow.map?.dispose() // byggs om i den nya storleken
+  sun.shadow.map = null
+  console.info(`Bildkvalitet: steg ${step} av ${LEVELS.length - 1}`)
+}
+
 renderer.setAnimationLoop((time) => {
   timer.update(time)
   const dt = Math.min(timer.getDelta(), 0.1)
@@ -341,6 +356,9 @@ renderer.setAnimationLoop((time) => {
   const input = touch ? touch.drive(raw, stage.race.state().phase === 'racing' && !menu.isOpen()) : raw
   // Fast tidssteg: samma körning oavsett bildfrekvens.
   const paused = menu.isOpen()
+  // Mäts bara under körning; menyn säger inget om hur loppet flyter.
+  const step = paused ? null : quality(timer.getDelta())
+  if (step !== null) applyQuality(step)
   accumulator = paused ? 0 : accumulator + dt
   menuSeconds += dt
   document.body.classList.toggle('menu-open', paused)

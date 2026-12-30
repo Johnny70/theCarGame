@@ -4,6 +4,7 @@ import { MONACO } from './monaco.ts'
 import { MONZA } from './monza.ts'
 import { NURBURGRING } from './nurburgring.ts'
 import type { SKIES } from './sky.ts'
+import { VISBY } from './visby.ts'
 
 // Banorna. En bana är en rad bitar, separerade med mellanslag:
 //   S rak · J ramp (hopp) · L2/R2 snabb sväng · L3/R3 vid sväng (vänster/höger)
@@ -106,6 +107,18 @@ export const TRACKS: readonly TrackDef[] = [
     checkpointSpacing: 500,
     stands: 2,
     medals: { gold: 68, silver: 74, bronze: 83 },
+  },
+  {
+    id: 'visby1',
+    landscape: 'visby',
+    name: 'Visby',
+    sky: 'clear',
+    laps: 1,
+    pieces: '',
+    route: VISBY,
+    checkpointSpacing: 600,
+    stands: 2,
+    medals: { gold: 55, silver: 60, bronze: 68 },
   },
 ]
 
