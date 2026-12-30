@@ -330,6 +330,33 @@ export const DRIFT = {
   sideStiffness: 0.05, // däcken släpper nästan i sidled, så att driften får bestämma
 }
 
+export const DRIFT_ASSIST = {
+  strength: 0.9, // 0 = av, 1 = spelet följer vägen helt under sladden
+  seconds: 0.4, // så långt fram, i körtid, siktar hjälpen
+  minAhead: 10, // meter, i låg fart
+  line: 4.5, // så långt i sidled, i meter, flyttar fullt rattutslag spåret
+  maxTurn: 3, // radianer/s
+}
+
+// Enkel sladd: inga knappar. Bilen sladdar av sig själv när man gasar och vägen svänger,
+// och ratten styr hur mycket.
+export const AUTO_DRIFT = {
+  minSpeed: 17, // m/s, ca 60 km/h
+  steerIn: 0.55, // så mycket ratt startar sladden
+  steerOut: 0.25, // under det tar den slut
+  angle: 0.6, // radianer, ca 34°; en fullvuxen sladd
+  base: 0.35, // andel av vinkeln när sladden börjar
+  grow: 0.3, // så fort växer den av sig själv, andelar/s
+  control: 1, // så mycket fortare eller långsammare med full ratt inåt eller utåt, andelar/s
+  least: 0.1, // så liten kan man hålla den medan kurvan pågår
+  dragFrom: 0.7, // större sladd än så kostar fart
+  drag: 10, // m/s² vid fullvuxen sladd
+  bend: 0.35, // radianer/s; svänger vägen fortare än så börjar sladden av sig själv
+  turnRate: 1.2, // radianer/s utöver sladdhjälpen
+  attack: 5, // hur mjukt den lägger sig, 1/s
+  release: 0.35, // sekunder att räta upp
+}
+
 export const DRIFT_BOOST = {
   angle: 0.15, // radianer; så snett måste bilen stå för att ladda
   minSeconds: 0.4, // kortare sladdar ger ingenting

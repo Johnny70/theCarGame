@@ -1,5 +1,6 @@
 import RAPIER from '@dimforge/rapier3d-compat'
-import { CAR, CAR_SCALE, DRIFT, GRAVITY, KART, TAP_DRIFT } from './config.ts'
+import { AUTO_DRIFT, CAR, CAR_SCALE, DRIFT, GRAVITY, KART, PEDAL_PRESSED, TAP_DRIFT } from './config.ts'
+import type { DriftAssist } from './driftAssist.ts'
 import { createKartDrift, type KartDrift } from './kartDrift.ts'
 import { createTapDrift } from './tapDrift.ts'
 
@@ -21,8 +22,8 @@ export const WHEEL_NAMES = ['wheelFrontLeft', 'wheelFrontRight', 'wheelBackLeft'
 const FRONT = [0, 1]
 const BACK = [2, 3]
 
-/** 'classic': handbromsdrift och bromsnudd. 'kart': hopp, låst sladd och turbo. */
-export type DriftStyle = 'classic' | 'kart'
+/** 'auto': sladdar av sig själv i kurvor. 'classic': handbromsdrift och bromsnudd. 'kart': hopp, låst sladd och turbo. */
+export type DriftStyle = 'auto' | 'classic' | 'kart'
 
 export interface Car {
   setDriftStyle(style: DriftStyle): void
@@ -54,6 +55,7 @@ export function createCar(
   world: RAPIER.World,
   start: { x: number; y: number; z: number },
   isDrivable?: (collider: RAPIER.Collider) => boolean,
+  assist?: DriftAssist,
 ): Car {
   const body = world.createRigidBody(
     RAPIER.RigidBodyDesc.dynamic()
@@ -110,6 +112,8 @@ export function createCar(
   let tapKick = 0
   let tapSeconds = 0
   let exitLeft = 0
+  let autoSide = 0 // den enkla sladdens håll, 0 utan sladd
+  let autoSize = 0 // hur stor den vuxit, 0–1
 
   function forwardSpeed(): number {
     const q = body.rotation()
@@ -145,7 +149,25 @@ export function createCar(
     const drifting = classic && input.handbrake && input.throttle > 0 && speed > DRIFT.minSpeed && driftBlocked === 0 && isGrounded()
     const canTap = classic && speed > TAP_DRIFT.minSpeed && driftBlocked === 0 && isGrounded() && !input.handbrake
     const tap = tapDrift.step(input, canTap, dt)
-    if (tap) {
+    const auto = style === 'auto'
+    if (auto) {
+      const possible = speed > AUTO_DRIFT.minSpeed && input.throttle > PEDAL_PRESSED && driftBlocked === 0 && isGrounded()
+      const needed = autoSide && Math.sign(input.steer) === autoSide ? AUTO_DRIFT.steerOut : AUTO_DRIFT.steerIn
+      const { x, z } = body.translation()
+      const v = body.linvel()
+      const road = assist?.bend({ x, z, vx: v.x, vz: v.z }) ?? 0
+      // Vägens kurva väljer hållet; annars räcker det att svänga rejält.
+      const side = !possible ? 0 : Math.abs(road) > AUTO_DRIFT.bend ? Math.sign(road) : Math.abs(input.steer) > needed ? Math.sign(input.steer) : 0
+      if (side !== autoSide) autoSize = AUTO_DRIFT.base
+      autoSide = side
+      // Sladden växer av sig själv. Ratten utåt håller emot, inåt skyndar på.
+      autoSize = Math.max(AUTO_DRIFT.least, Math.min(1, autoSize + (AUTO_DRIFT.grow + AUTO_DRIFT.control * input.steer * side) * dt))
+      const amount = side * autoSize
+      // Tonar in och ut mellan -1 och 1, som allt som syns och hörs följer.
+      const change = autoSide ? AUTO_DRIFT.attack * dt : dt / AUTO_DRIFT.release
+      tapAmount += Math.max(-change, Math.min(change, amount - tapAmount))
+      tapKick = tapSeconds = 0
+    } else if (tap) {
       if (tapSeconds === 0) tapKick = TAP_DRIFT.kick
       tapSeconds += dt
       tapAmount = tap
@@ -156,7 +178,7 @@ export function createCar(
       tapAmount = Math.sign(tapAmount) * Math.max(Math.abs(tapAmount) - fade, 0)
     }
     tapKick *= Math.exp(-6 * dt)
-    if (!classic) kart.step(input, speed > KART.minSpeed && driftBlocked === 0 && isGrounded(), dt)
+    if (style === 'kart') kart.step(input, speed > KART.minSpeed && driftBlocked === 0 && isGrounded(), dt)
     const kartSide = kart.direction()
     exitLeft = Math.max(exitLeft - dt, 0)
     // Varma däck märks mest i att bilen svänger in villigare.
@@ -169,6 +191,8 @@ export function createCar(
 
     let engine = 0
     let brake = 0
+    // I den enkla sladden finns ingen handbroms i farten; den skulle bara slänga ut bakändan.
+    const handbrake = input.handbrake && !(auto && Math.abs(speed) > 1)
     if (input.throttle > 0) {
       if (speed < -1) brake = CAR.brakeImpulse * input.throttle
       else engine = CAR.engineForce * (1 - ratio * ratio) * input.throttle
@@ -189,24 +213,33 @@ export function createCar(
     }
     for (const i of BACK) {
       // Rapier bromsar bara hjul som saknar motorkraft.
-      vehicle.setWheelEngineForce(i, input.handbrake && input.throttle === 0 ? 0 : engine)
+      vehicle.setWheelEngineForce(i, handbrake && input.throttle === 0 ? 0 : engine)
       // Med gas låses inte bakhjulen, annars snurrar bilen. Utan gas håller handbromsen den stilla.
-      vehicle.setWheelBrake(i, input.handbrake && input.throttle === 0 ? CAR.brakeImpulse * 0.5 : brake)
+      vehicle.setWheelBrake(i, handbrake && input.throttle === 0 ? CAR.brakeImpulse * 0.5 : brake)
       vehicle.setWheelFrictionSlip(i, CAR.grip * tyres)
     }
 
     vehicle.updateVehicle(dt, undefined, undefined, isDrivable)
 
-    if (drifting) drift(input.steer * DRIFT.turnRate, input.steer * DRIFT.angle, DRIFT.response, dt)
-    else if (kartSide) drift(kart.turnRate(), kartSide * KART.angle, KART.response, dt)
-    else if (tapAmount && isGrounded()) {
+    const alongRoad = (turn: number): number => {
+      const { x, z } = body.translation()
+      const v = body.linvel()
+      return assist ? assist({ x, z, vx: v.x, vz: v.z }, input.steer, turn) : turn
+    }
+    if (drifting) drift(alongRoad(input.steer * DRIFT.turnRate), input.steer * DRIFT.angle, DRIFT.response, dt)
+    else if (kartSide) drift(alongRoad(kart.turnRate()), kartSide * KART.angle, KART.response, dt)
+    else if (auto && tapAmount && isGrounded()) {
+      drift(alongRoad(tapAmount * AUTO_DRIFT.turnRate), tapAmount * AUTO_DRIFT.angle, AUTO_DRIFT.attack, dt)
+      const excess = Math.max(Math.abs(tapAmount) - AUTO_DRIFT.dragFrom, 0) / (1 - AUTO_DRIFT.dragFrom)
+      push(-AUTO_DRIFT.drag * excess, dt)
+    } else if (tapAmount && isGrounded()) {
       const side = Math.sign(tapAmount)
       const along = Math.max(input.steer * side, 0)
       const turn = tap ? side * TAP_DRIFT.turnRate * (1 - TAP_DRIFT.steerControl * (1 - along)) : input.steer * TAP_DRIFT.turnRate * Math.abs(tapAmount)
-      drift(turn, tapAmount * TAP_DRIFT.angle, TAP_DRIFT.attack, dt, side * tapKick)
+      drift(alongRoad(turn), tapAmount * TAP_DRIFT.angle, TAP_DRIFT.attack, dt, side * tapKick)
       if (tap) push(TAP_DRIFT.speedChange, dt)
     }
-    limitSlide(tapAmount ? Math.max(TAP_DRIFT.angle, DRIFT.maxAngle) : DRIFT.maxAngle)
+    limitSlide(tapAmount ? Math.max(auto ? AUTO_DRIFT.angle : TAP_DRIFT.angle, DRIFT.maxAngle) : DRIFT.maxAngle)
     push(exitLeft > 0 ? TAP_DRIFT.exitBoost : 0, dt)
     push(kart.boost(), dt)
 
@@ -280,6 +313,7 @@ export function createCar(
     driftBlocked = 0
     tapDrift.reset()
     kart.reset()
+    autoSide = autoSize = 0
     tapAmount = tapKick = tapSeconds = exitLeft = 0
     body.setTranslation(start, true)
     body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true)
@@ -292,6 +326,7 @@ export function createCar(
     style = next
     kart.reset()
     tapDrift.reset()
+    autoSide = autoSize = tapAmount = 0
   }
 
   return { kart, setDriftStyle, body, vehicle, update, reset, push, forwardSpeed, slipSpeed, slideAngle: () => Math.abs(signedSlide()),

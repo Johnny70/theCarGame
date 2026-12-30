@@ -2,9 +2,11 @@
 // fortsätter att få spela och handkontrollen räcker.
 import RAPIER from '@dimforge/rapier3d-compat'
 import * as THREE from 'three'
+import { createAdvertView, planAdverts } from './adverts.ts'
 import { type Barriers, createBarriers } from './barriers.ts'
 import { createBarrierView } from './barrierView.ts'
 import { type Car, createCar } from './car.ts'
+import { createDriftAssist } from './driftAssist.ts'
 import { createCheckpointView } from './checkpointView.ts'
 import { GRAVITY, PHYSICS_STEP } from './config.ts'
 import { createLoopRide, type LoopRide } from './loop.ts'
@@ -34,12 +36,14 @@ export async function createStage(def: TrackDef, recordable: () => boolean): Pro
   const world = new RAPIER.World({ x: 0, y: -GRAVITY, z: 0 })
   world.timestep = PHYSICS_STEP
   const barriers = createBarriers(world, layout.walls)
-  const car = createCar(world, layout.start, (collider) => !barriers.isBarrier(collider))
+  const assist = createDriftAssist(layout.path, layout.def.laps !== null)
+  const car = createCar(world, layout.start, (collider) => !barriers.isBarrier(collider), assist)
   const group = new THREE.Group()
   await Promise.all([
     createScenery(group, world, layout),
     createBarrierView(group, layout.walls),
     createCheckpointView(group, layout.checkpoints),
+    createAdvertView(group, planAdverts(layout)),
   ])
 
   function dispose(): void {

@@ -19,6 +19,8 @@ export const PRELOAD: readonly (readonly [string, number])[] = [
   ['textures/hangar-metal-normal.jpg', 31],
   ['textures/concrete.jpg', 28],
   ['textures/concrete-normal.jpg', 46],
+  ['images/ladana.png', 31],
+  ['images/idunworks.png', 23],
   ['textures/sky-day.jpg', 381],
   ['textures/sky-sunset.jpg', 241],
   ['textures/sky-clear.jpg', 175],

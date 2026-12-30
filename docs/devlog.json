@@ -1517,5 +1517,99 @@
     ],
     "outcome": "Rosa i stället för blå. npm test och bygge går igenom.",
     "note": "Inte sedd på skärm. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-30T18:40:55.048Z",
+    "task": "Sladdhjälp: bilen följer kurvan under sladd",
+    "files": [
+      "src/driftAssist.ts",
+      "src/car.ts",
+      "src/stage.ts",
+      "src/config.ts",
+      "src/tuning/params.ts",
+      "tests/driftAssist.test.ts",
+      "docs/devlog.json"
+    ],
+    "outcome": "Alla tre sladdsätten klarar 90-graderskurvor (radie 30 och 60 m) med spaken helt inåt. npm test och bygge går igenom; menytestet föll en gång i full körning och gick igenom vid omkörning.",
+    "note": "Testad på en konstruerad kurva, inte provkörd för hand. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-30T18:46:46.558Z",
+    "task": "Enkel sladd utan knappar, som ny standard",
+    "files": [
+      "src/car.ts",
+      "src/main.ts",
+      "src/config.ts",
+      "src/tuning/params.ts",
+      "index.html",
+      "tests/driftAssist.test.ts",
+      "docs/devlog.json"
+    ],
+    "outcome": "Gas och rejält rattutslag ger mild sladd som följer kurvan; A låser inte bakhjulen i fart. npm test (145) och bygge går igenom.",
+    "note": "Inte provkörd för hand. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-30T18:56:17.660Z",
+    "task": "Enkel sladd: börjar av sig själv i kurvor, ratten styr vinkeln",
+    "files": [
+      "src/driftAssist.ts",
+      "src/car.ts",
+      "src/config.ts",
+      "src/tuning/params.ts",
+      "index.html",
+      "tests/driftAssist.test.ts",
+      "docs/devlog.json"
+    ],
+    "outcome": "npm test (146) och bygge går igenom.",
+    "note": "Testad på konstruerad kurva, inte provkörd för hand. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-30T19:08:53.221Z",
+    "task": "Enkel sladd: växer med tiden och måste hållas emot",
+    "files": [
+      "src/car.ts",
+      "src/config.ts",
+      "src/tuning/params.ts",
+      "tests/driftAssist.test.ts",
+      "docs/devlog.json"
+    ],
+    "outcome": "npm test (146) och bygge går igenom. Menytestet (82 av 90 s) föll en gång på tidsgränsen och gick igenom vid omkörning.",
+    "note": "Inte provkörd för hand. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-30T19:16:33.976Z",
+    "task": "Menymarkeringen syns även utan webbläsarfokus",
+    "files": [
+      "src/menu.ts",
+      "src/style.css",
+      "tests/menu.browser.test.ts",
+      "docs/devlog.json"
+    ],
+    "outcome": "npm test och bygge går igenom.",
+    "note": "Felet inte återskapat i riktigt fönster med handkontroll. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-30T19:28:21.514Z",
+    "task": "Reklam för Ladana och Idunworks på sarger och bågar",
+    "files": [
+      "src/adverts.ts",
+      "src/stage.ts",
+      "src/preload.ts",
+      "public/images",
+      "tests/adverts.test.ts",
+      "docs/devlog.json"
+    ],
+    "outcome": "Skyltar på alla banor. npm test (147) och bygge går igenom.",
+    "note": "Sedd på Anderstorp med fri kamera. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-30T19:35:06.260Z",
+    "task": "Tätare reklam med webbadresser",
+    "files": [
+      "src/adverts.ts",
+      "docs/devlog.json"
+    ],
+    "outcome": "Var 30:e meter, med ladana.se och idunworks.com. npm test (147) och bygge går igenom.",
+    "note": "Inte incheckad."
   }
 ]

@@ -58,11 +58,14 @@ const WALK = `(async () => {
   const started = document.querySelector('#menu').hidden
   await button(9)
   const reopened = !document.querySelector('#menu').hidden
+  // Utan webbläsarens fokus ska det ändå synas vilken knapp kontrollen står på.
+  document.activeElement.blur()
+  const marked = document.querySelectorAll('#menu button.chosen').length
   document.querySelector('#menu-tyres').focus()
   await button(0)
   await frames()
   const warming = !document.querySelector('#warmup').hidden
-  return { count: all.length, reached: reached.size, first, after, started, reopened, warming, switched }
+  return { count: all.length, reached: reached.size, first, after, started, reopened, warming, switched, marked }
 })()`
 
 test('hela menyn går att styra med spaken', { skip: !chrome && 'Chrome saknas', timeout: 90_000 }, async (t) => {
@@ -118,5 +121,6 @@ test('hela menyn går att styra med spaken', { skip: !chrome && 'Chrome saknas',
   assert.equal(result.after, result.first, 'darr i spaken flyttar inte markeringen')
   assert.ok(result.started, 'A på Kör startar loppet')
   assert.ok(result.reopened, 'menyknappen öppnar menyn igen')
+  assert.equal(result.marked, 1, 'en knapp är markerad även utan fokus')
   assert.ok(result.warming, 'A på Värm däcken startar värmningen')
 })

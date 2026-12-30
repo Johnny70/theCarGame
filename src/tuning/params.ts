@@ -1,6 +1,6 @@
 // Inställningarna som går att labba med, och hur de läses, ändras och sparas.
 // Värdena skrivs direkt i config-objekten, som spelet läser varje bildruta.
-import { CAR, DRIFT, DRIFT_BOOST, ENGINE, GAMEPAD, KART, SPEED_FEEL, TAP_DRIFT } from '../config.ts'
+import { AUTO_DRIFT, CAR, DRIFT, DRIFT_ASSIST, DRIFT_BOOST, ENGINE, GAMEPAD, KART, SPEED_FEEL, TAP_DRIFT } from '../config.ts'
 
 export interface Param {
   id: string
@@ -27,6 +27,21 @@ function define<T extends object>(
 }
 
 export const PARAMS: readonly Param[] = [
+  ...define('Enkel sladd', 'AUTO_DRIFT', AUTO_DRIFT, [
+    ['angle', 'Största vinkel (rad)', 0, 0.6, 0.01],
+    ['base', 'Storlek i början (andel)', 0, 1, 0.05],
+    ['grow', 'Växer av sig själv (andel/s)', 0, 1.5, 0.05],
+    ['control', 'Spakens kraft (andel/s)', 0.2, 3, 0.1],
+    ['drag', 'Fartförlust vid stor sladd (m/s²)', 0, 25, 1],
+    ['bend', 'Kurva som startar (rad/s)', 0.1, 1.5, 0.05],
+    ['steerIn', 'Ratt som startar (0–1)', 0.2, 0.95, 0.05],
+    ['minSpeed', 'Lägsta fart (m/s)', 5, 40, 1],
+  ]),
+  ...define('Sladdhjälp', 'DRIFT_ASSIST', DRIFT_ASSIST, [
+    ['strength', 'Följ vägen (0–1)', 0, 1, 0.05],
+    ['line', 'Spakens spelrum i sidled (m)', 0, 9, 0.5],
+    ['seconds', 'Titta framåt (s)', 0.2, 1, 0.05],
+  ]),
   ...define('Bromsnudd: beteende', 'TAP_DRIFT', TAP_DRIFT, [
     ['angle', 'Sladdvinkel (rad)', 0, 0.8, 0.01],
     ['turnRate', 'Hur snävt (rad/s)', 0.3, 4, 0.05],

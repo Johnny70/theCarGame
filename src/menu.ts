@@ -74,10 +74,20 @@ export function createMenu(initial: TrackDef, actions: MenuActions): Menu {
 
   const buttons = (): HTMLButtonElement[] =>
     [...menu.querySelectorAll('button')].filter((button) => !button.hidden && !button.hasAttribute('data-mouse'))
-  // Ett klick utanför menyn tar bort markeringen. Då används den senast markerade knappen.
+  // Menyn håller själv reda på vald knapp och ritar markeringen. Webbläsarens fokus räcker inte:
+  // det syns inte när fönstret saknar fokus och försvinner vid ett klick utanför menyn.
   let last: HTMLButtonElement | null = null
+  const mark = (button: HTMLButtonElement): void => {
+    last?.classList.remove('chosen')
+    button.classList.add('chosen')
+    last = button
+  }
+  const choose = (button: HTMLButtonElement): void => {
+    mark(button)
+    button.focus()
+  }
   menu.addEventListener('focusin', (event) => {
-    if (event.target instanceof HTMLButtonElement) last = event.target
+    if (event.target instanceof HTMLButtonElement && !event.target.hasAttribute('data-mouse')) mark(event.target)
   })
   const current = (): HTMLButtonElement => {
     const all = buttons()
@@ -96,20 +106,18 @@ export function createMenu(initial: TrackDef, actions: MenuActions): Menu {
       const from = current()
       // På banvalet byter vänster och höger bana i stället för att flytta markeringen.
       if (from === selector && (direction === 'left' || direction === 'right')) {
-        selector.focus()
+        choose(selector as HTMLButtonElement)
         return step(direction === 'left' ? -1 : 1)
       }
-      // Utan synlig markering visas den först, så att man ser varifrån man går.
-      if (document.activeElement !== from) return from.focus()
       const boxes = all.map((button) => {
         const box = button.getBoundingClientRect()
         return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
       })
-      all[nextButton(boxes, all.indexOf(from), direction)].focus()
+      choose(all[nextButton(boxes, all.indexOf(from), direction)])
     },
     select() {
       const button = current()
-      button.focus()
+      choose(button)
       button.click()
     },
     isOpen: () => !menu.hidden,
@@ -129,7 +137,8 @@ export function createMenu(initial: TrackDef, actions: MenuActions): Menu {
         }),
       )
       // Står man på banvalet stannar man där, så att man kan bläddra vidare.
-      if (document.activeElement !== selector) (canResume ? resume : start).focus()
+      if (last !== selector) choose((canResume ? resume : start) as HTMLButtonElement)
+      else choose(last)
     },
     close() {
       menu.hidden = true

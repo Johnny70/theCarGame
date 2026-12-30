@@ -107,11 +107,13 @@ let sparksDue = 0
 let kartLevel = 0 // för att pipa när ett nytt turbosteg nås
 let kartBoosting = false
 
-const DRIFT_KEY = 'theCarGame.drift'
-let driftStyle: DriftStyle = localStorage.getItem(DRIFT_KEY) === 'kart' ? 'kart' : 'classic'
+const DRIFT_KEY = 'theCarGame.slide' // nytt namn, så att alla börjar på den enkla
+const DRIFT_STYLES = { auto: 'Enkel', kart: 'Kart', classic: 'Klassisk' } satisfies Record<DriftStyle, string>
+const DRIFT_ORDER = Object.keys(DRIFT_STYLES) as DriftStyle[]
+let driftStyle = DRIFT_ORDER.find((style) => style === localStorage.getItem(DRIFT_KEY)) ?? 'auto'
 const driftButton = document.querySelector<HTMLElement>('#menu-drift')!
 const showDriftStyle = (): void => {
-  driftButton.textContent = `Sladd: ${driftStyle === 'kart' ? 'Kart' : 'Klassisk'}`
+  driftButton.textContent = `Sladd: ${DRIFT_STYLES[driftStyle]}`
 }
 showDriftStyle()
 const wheelPosition = new THREE.Vector3()
@@ -238,7 +240,7 @@ const menu = createMenu(stage.layout.def, {
   },
   selectTrack: (id) => void selectTrack(id),
   nextDriftStyle: () => {
-    driftStyle = driftStyle === 'kart' ? 'classic' : 'kart'
+    driftStyle = DRIFT_ORDER[(DRIFT_ORDER.indexOf(driftStyle) + 1) % DRIFT_ORDER.length]
     localStorage.setItem(DRIFT_KEY, driftStyle)
     showDriftStyle()
   },

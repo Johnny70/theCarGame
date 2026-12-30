@@ -382,7 +382,8 @@ body {
 }
 
 /* Gäller även när handkontrollen flyttat markeringen. Gul, så att den inte blandas ihop med vald bana. */
-#menu button:focus {
+#menu button:focus,
+#menu button.chosen {
   border-color: #ffd60a;
   outline: 3px solid #ffd60a;
   outline-offset: 1px;
