@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { TYRES } from '../src/config.ts'
-import { createWarmup, gripFor } from '../src/warmup.ts'
+import { createWarmup, gripFor, warmupAdvice } from '../src/warmup.ts'
 
 test('grönt ger bäst grepp, överkokt kostar', () => {
   assert.equal(gripFor(0), 1)
@@ -41,4 +41,20 @@ test('avbruten värmning ger kalla däck', () => {
   warmup.cancel()
   assert.equal(warmup.active(), false)
   assert.equal(warmup.grip(), 1)
+})
+
+test('den som följer råden hinner få båda axlarna gröna, även med lite reaktionstid', () => {
+  const warmup = createWarmup()
+  warmup.start()
+  const dt = 1 / 60
+  const seen: ReturnType<typeof warmupAdvice>[] = []
+  let side = 1
+  for (let frame = 0; warmup.active(); frame++) {
+    seen.push(warmupAdvice(warmup.front(), warmup.rear()))
+    const advice = seen[Math.max(seen.length - 13, 0)] // 0,2 sekunder efter
+    if (frame % 12 === 0) side = -side // fem viftningar i sekunden
+    warmup.step(advice.rear === 'GASA!' ? 1 : 0, advice.front === 'VIFTA!' ? side : 0, dt)
+  }
+  assert.ok(warmup.secondsLeft() > 0, 'klar före tidsgränsen')
+  assert.ok(warmup.grip() > 1.2, `fullt grepp, fick ${warmup.grip()}`)
 })

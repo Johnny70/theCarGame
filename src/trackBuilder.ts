@@ -1,6 +1,7 @@
 // Räknar ut en banas geometri från dess bitar, utan grafik eller fysik.
 import { CatmullRomCurve3, Vector3 } from 'three'
 import { RACE, ROAD_SCALE } from './config.ts'
+import type { LoopSpec } from './loop.ts'
 import type { TrackDef } from './tracks.ts'
 
 export const ROAD_WIDTH = ROAD_SCALE
@@ -62,6 +63,7 @@ export interface Layout {
   checkpoints: Gate[]
   startLine: Gate
   laps: number
+  loop: LoopSpec | null
 }
 
 /** Antal rutor en kurva upptar per sida. */
@@ -218,5 +220,6 @@ function finishLayout(def: TrackDef, path: PathPoint[], pieces: Placement[]): La
     finish,
     checkpoints,
     laps: def.laps ?? 1,
+    loop: def.loopAt === undefined ? null : gateAt(def.loopAt),
   }
 }

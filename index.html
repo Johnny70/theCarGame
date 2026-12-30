@@ -9,6 +9,10 @@
   <body>
     <div id="splash">
       <img src="splash.webp" alt="theCarGame, Grand Prix Edition. Tryck på valfri tangent för att börja." />
+      <div id="loading" role="status">
+        <progress max="1" value="0" aria-label="Laddar spelet"></progress>
+        <span>Laddar…</span>
+      </div>
     </div>
     <div id="app"></div>
     <div id="crt" aria-hidden="true"></div>
@@ -67,20 +71,33 @@
     <div id="sound-hint" hidden>🔇 Klicka eller tryck på en tangent för ljud</div>
     <div id="warmup" hidden>
       <strong>VÄRM DÄCKEN <span id="warmup-time"></span></strong>
-      <p>Vifta på ratten för framdäcken · Gasa för bakdäcken · Stanna i det gröna</p>
-      <div class="axle" data-axle="front"><span>FRAM</span><b><i></i></b></div>
-      <div class="axle" data-axle="rear"><span>BAK</span><b><i></i></b></div>
+      <p>Följ orden till höger tills båda nålarna är i det gröna</p>
+      <div class="axle" data-axle="front"><span>FRAM</span><b><i></i></b><em></em></div>
+      <div class="axle" data-axle="rear"><span>BAK</span><b><i></i></b><em></em></div>
     </div>
     <div id="banner" role="status"></div>
     <div id="result" hidden>
       <div id="result-medal"></div>
       <div id="result-time"></div>
       <div id="result-record"></div>
+      <button id="result-replay" type="button">Se repris (V / B)</button>
       <p>R / Y: kör igen · Esc / ☰: meny</p>
+    </div>
+    <div id="replay" hidden>
+      <strong>REPRIS</strong>
+      <button id="replay-prev" type="button" aria-label="Förra kameran">‹</button>
+      <span id="replay-camera"></span>
+      <button id="replay-next" type="button" aria-label="Nästa kamera">›</button>
+      <button id="replay-close" type="button">Stäng</button>
+      <small>Vänster / höger: kamera · Esc / B: stäng</small>
     </div>
     <div id="menu" hidden>
       <h1>theCarGame</h1>
-      <div id="menu-tracks"></div>
+      <div id="menu-tracks">
+        <button id="track-prev" type="button" data-mouse tabindex="-1" aria-label="Förra banan">‹</button>
+        <button id="menu-track" type="button" aria-label="Bana, byt med vänster och höger"></button>
+        <button id="track-next" type="button" data-mouse tabindex="-1" aria-label="Nästa bana">›</button>
+      </div>
       <p id="menu-kind"></p>
       <p id="menu-credit" class="keys" hidden>Kartdata © OpenStreetMap-bidragsgivare</p>
       <p id="menu-best"></p>

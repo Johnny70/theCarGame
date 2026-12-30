@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { CAR_SCALE } from './config.ts'
 import { type Run, sampleAt } from './ghost.ts'
 import { type CarModel, findCar } from './cars/index.ts'
+import { levelled } from './rideHeight.ts'
 
 const OPACITY = 0.4
 
@@ -46,9 +47,12 @@ export function createGhostView(scene: THREE.Scene): GhostView {
       if (spec.id !== shown) setModel(spec)
       const { from, to, alpha } = found
       group.position.set(from[1], from[2], from[3]).lerp(next.set(to[1], to[2], to[3]), alpha)
-      group.quaternion
-        .set(from[4], from[5], from[6], from[7])
-        .slerp(nextRotation.set(to[4], to[5], to[6], to[7]), alpha)
+      group.position.y = Math.max(group.position.y, 0)
+      levelled(
+        group.quaternion
+          .set(from[4], from[5], from[6], from[7])
+          .slerp(nextRotation.set(to[4], to[5], to[6], to[7]), alpha),
+      )
     },
   }
 }

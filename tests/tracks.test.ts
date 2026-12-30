@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { before, test } from 'node:test'
 import RAPIER from '@dimforge/rapier3d-compat'
+import { LOOP } from '../src/config.ts'
 import { BARRIER_OFFSET, buildTrack } from '../src/trackBuilder.ts'
 import { findTrack, TRACKS } from '../src/tracks.ts'
 import { autopilot } from './autopilot.ts'
@@ -42,6 +43,7 @@ for (const def of TRACKS) {
     const result = autopilot(def)
     console.log(`${def.name}: ${result.time.toFixed(2)} s, smällar ${result.hits}, lägst upprätt ${result.minUp.toFixed(2)}, högst ${result.maxHeight.toFixed(1)} m`)
     assert.ok(result.finished, `kom till ${result.position.x.toFixed(0)}, ${result.position.z.toFixed(0)}`)
-    assert.ok(result.minUp > 0.5)
+    assert.ok(result.minUp > 0.5) // räknat utanför loopens räls
+    if (def.loopAt !== undefined) assert.ok(result.maxHeight > 1.8 * LOOP.radius, 'gick hela varvet i loopen')
   })
 }

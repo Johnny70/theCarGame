@@ -1256,5 +1256,170 @@
     ],
     "outcome": "npm test 115/115 och bygget med --base=/theCarGame/ gick igenom lokalt före push.",
     "note": "Pages slås på med GitHub Actions som källa. Publiceringen kontrolleras efter push."
+  },
+  {
+    "ts": "2026-12-30T13:48:25.313Z",
+    "task": "Tog bort rollen vid nedsläppet (för mycket ihop med den cirklande kameran)",
+    "files": [
+      "src/rideHeight.ts",
+      "src/carView.ts",
+      "src/main.ts",
+      "src/config.ts",
+      "tests/drop.test.ts",
+      "docs/devlog.json"
+    ],
+    "outcome": "npm test och bygget körda efter ändringen.",
+    "note": "Nedsänkningen och rökpuffen vid landning är kvar. Inte sett i spelet. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-30T13:57:36.923Z",
+    "task": "Fotoasfalt på vägen (ambientCG Asphalt031: färg, normal, roughness)",
+    "files": [
+      "src/surfaces.ts",
+      "public/textures/asphalt-color.jpg",
+      "public/textures/asphalt-normal.jpg",
+      "public/textures/asphalt-roughness.jpg",
+      "public/textures/License.txt",
+      "docs/devlog.json"
+    ],
+    "outcome": "Bygget och npm test körda. Sedd på skärmbild på Ovalen.",
+    "note": "Ungefär 3,7 MB mer att ladda. Övriga banor inte sedda. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-30T14:02:31.362Z",
+    "task": "Förladdning med förloppsindikator på startskärmen",
+    "files": [
+      "src/preload.ts",
+      "src/boot.ts",
+      "index.html",
+      "src/style.css",
+      "tests/preload.test.ts",
+      "docs/devlog.json"
+    ],
+    "outcome": "npm test 116/116 och bygget gick igenom. Sedd i Chrome med strypt nätverk.",
+    "note": "Cirka 10 MB förladdas. Musik och V10-ljud hämtas vid behov. Sista steget (spelkoden) mäts inte. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-30T14:17:22.093Z",
+    "task": "Löpande råd under däckvärmningen (VIFTA, GASA, SLÄPP, STILLA)",
+    "files": [
+      "src/warmup.ts",
+      "src/warmupView.ts",
+      "index.html",
+      "src/style.css",
+      "tests/warmup.test.ts",
+      "docs/devlog.json"
+    ],
+    "outcome": "npm test 117/117 och bygget gick igenom. Skärmen sedd vid start.",
+    "note": "Värmningen har inte spelats igenom för hand. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-30T14:24:02.184Z",
+    "task": "Däckvärmningen startade inte när den valdes med handkontrollen",
+    "files": [
+      "src/main.ts",
+      "tests/menu.browser.test.ts",
+      "docs/devlog.json"
+    ],
+    "outcome": "Nytt test misslyckades före rättningen och gick igenom efter. npm test 117/117 och bygget gick igenom.",
+    "note": "Orsak: pausläget lästes före kontrollen, så värmningen avbröts i samma bildruta. Inte provat med riktig kontroll. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-30T14:38:49.560Z",
+    "task": "Ny kort bana, Loopen, med en loop på räls",
+    "files": [
+      "src/loop.ts",
+      "src/loopView.ts",
+      "src/tracks.ts",
+      "src/trackBuilder.ts",
+      "src/stage.ts",
+      "src/scenery.ts",
+      "src/chaseCamera.ts",
+      "src/raceHud.ts",
+      "src/main.ts",
+      "src/config.ts",
+      "tests/loop.test.ts",
+      "tests/tracks.test.ts",
+      "tests/autopilot.ts",
+      "docs/devlog.json"
+    ],
+    "outcome": "npm test 122/122 och bygget gick igenom. Lyckat varv sett på skärmbilder; för låg fart bara testad i enhetstest.",
+    "note": "Välttestet räknar inte tiden på rälsen. Medaljtiderna är satta utifrån testföraren (9,0 s). Inte incheckad."
+  },
+  {
+    "ts": "2026-12-30T14:58:05.994Z",
+    "task": "Banorna Monza, Nürburgring och Monaco, banval med pilar, större mark",
+    "files": [
+      "src/monza.ts",
+      "src/nurburgring.ts",
+      "src/monaco.ts",
+      "src/tracks.ts",
+      "src/menu.ts",
+      "src/input.ts",
+      "src/scenery.ts",
+      "src/config.ts",
+      "src/style.css",
+      "index.html",
+      "tests/autopilot.ts",
+      "tests/menu.browser.test.ts",
+      "docs/devlog.json"
+    ],
+    "outcome": "Testföraren går i mål på alla tre. Menyn och banorna sedda i Chrome, 60 bilder/s på den här datorn.",
+    "note": "Kartdata OSM. Monza och Monaco är dagens sträckningar; Monaco skalad 1,35 och utrundad. Platta banor. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-30T14:58:05.995Z",
+    "task": "Repris efter målgång med regi, tv-, bakom-, helikopter- och ombordkamera",
+    "files": [
+      "src/replay.ts",
+      "src/replayCameras.ts",
+      "src/race.ts",
+      "src/carView.ts",
+      "src/input.ts",
+      "src/main.ts",
+      "src/loop.ts",
+      "src/chaseCamera.ts",
+      "index.html",
+      "src/style.css",
+      "tests/replay.test.ts",
+      "tests/loop.test.ts",
+      "docs/devlog.json"
+    ],
+    "outcome": "npm test 130/130 och bygget gick igenom. Repris sedd på Loopen i Chrome.",
+    "note": "Inte provad med riktig handkontroll. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-30T15:07:59.513Z",
+    "task": "Flimmer på asfalten och bil nedsjunken i vägen (främst Nürburgring)",
+    "files": [
+      "src/scenery.ts",
+      "src/chaseCamera.ts",
+      "docs/devlog.json"
+    ],
+    "outcome": "Felet inte återskapat. Markplanet delat i 128x128 rutor och kamerans närplan 0,5 m som trolig rättning. npm test och bygget körda.",
+    "note": "Fysiken mätt: samma höjd nära mitten, 5 km ut och med gamla marken. Stillbilder före och efter ser lika ut. Behöver bekräftas av användaren."
+  },
+  {
+    "ts": "2026-12-30T15:18:33.353Z",
+    "task": "Bilen ritades nere i vägen, mest i svängar",
+    "files": [
+      "src/rideHeight.ts",
+      "src/carView.ts",
+      "src/ghostView.ts",
+      "src/config.ts",
+      "tests/carDrawn.test.ts",
+      "docs/devlog.json"
+    ],
+    "outcome": "Orsak: fysiken kränger upp till 47 grader i full sväng. Ritningen visar nu 8 % av det och ställer hjulen på vägen. npm test 132/132 och bygget gick igenom, sväng sedd på skärmbild.",
+    "note": "Fysiken orörd: lägre tyngdpunkt prövades men ändrade handbromssladd och drift in i sarg. Föregående rättning av markplanet löste inte detta. Flimret inte bekräftat åtgärdat."
+  },
+  {
+    "ts": "2026-12-30T15:28:16.968Z",
+    "task": "Byggde, checkade in och pushade allt sedan förra pushen",
+    "files": [
+      "docs/devlog.json"
+    ],
+    "outcome": "npm test 132/132 och bygget gick igenom före incheckning. Publiceringen kontrolleras efter push.",
+    "note": "Retro Grand Prix at Anderstorp.png i rotmappen lämnades utanför."
   }
 ]

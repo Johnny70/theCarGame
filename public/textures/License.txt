@@ -1,3 +1,4 @@
 sky-day.jpg: kloofendal_48d_partly_cloudy_puresky från Poly Haven, https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky (CC0).
 sky-sunset.jpg: belfast_sunset_puresky från Poly Haven, https://polyhaven.com/a/belfast_sunset_puresky (CC0).
 sky-clear.jpg: kloofendal_43d_clear_puresky från Poly Haven, https://polyhaven.com/a/kloofendal_43d_clear_puresky (CC0).
+asphalt-color.jpg, asphalt-normal.jpg, asphalt-roughness.jpg: Asphalt031 från ambientCG, https://ambientcg.com/view?id=Asphalt031 (CC0).

@@ -54,28 +54,24 @@ export function createMenu(initial: TrackDef, actions: MenuActions): Menu {
   onClick('menu-tyres', actions.warmTyres)
   onClick('menu-drift', actions.nextDriftStyle)
 
-  element('menu-tracks').replaceChildren(
-    ...TRACKS.map((other) => {
-      const button = document.createElement('button')
-      button.type = 'button'
-      button.textContent = other.name
-      button.addEventListener('click', () => {
-        if (other.id !== track.id) actions.selectTrack(other.id)
-      })
-      return button
-    }),
-  )
+  const selector = element('menu-track')
+  const step = (by: number): void => {
+    const at = TRACKS.findIndex((other) => other.id === track.id)
+    actions.selectTrack(TRACKS[(at + by + TRACKS.length) % TRACKS.length].id)
+  }
+  onClick('track-prev', () => step(-1))
+  onClick('track-next', () => step(1))
+  onClick('menu-track', () => step(1))
   function showTrack(): void {
-    const trackButtons = element('menu-tracks').querySelectorAll('button')
-    TRACKS.forEach((other, i) => trackButtons[i].setAttribute('aria-pressed', String(other.id === track.id)))
+    selector.textContent = track.name
     element('menu-kind').textContent =
-      track.laps === null ? 'Sträcka, start till mål' : `Varvbana, ${track.laps} varv`
+      track.laps === null ? 'Sträcka, start till mål' : track.laps === 1 ? 'Varvbana, 1 varv' : `Varvbana, ${track.laps} varv`
     element('menu-credit').hidden = !track.route
   }
   showTrack()
 
   const buttons = (): HTMLButtonElement[] =>
-    [...menu.querySelectorAll('button')].filter((button) => !button.hidden)
+    [...menu.querySelectorAll('button')].filter((button) => !button.hidden && !button.hasAttribute('data-mouse'))
   // Ett klick utanför menyn tar bort markeringen. Då används den senast markerade knappen.
   let last: HTMLButtonElement | null = null
   menu.addEventListener('focusin', (event) => {
@@ -96,6 +92,11 @@ export function createMenu(initial: TrackDef, actions: MenuActions): Menu {
     move(direction) {
       const all = buttons()
       const from = current()
+      // På banvalet byter vänster och höger bana i stället för att flytta markeringen.
+      if (from === selector && (direction === 'left' || direction === 'right')) {
+        selector.focus()
+        return step(direction === 'left' ? -1 : 1)
+      }
       // Utan synlig markering visas den först, så att man ser varifrån man går.
       if (document.activeElement !== from) return from.focus()
       const boxes = all.map((button) => {
@@ -125,7 +126,8 @@ export function createMenu(initial: TrackDef, actions: MenuActions): Menu {
           return item
         }),
       )
-      ;(canResume ? resume : start).focus()
+      // Står man på banvalet stannar man där, så att man kan bläddra vidare.
+      if (document.activeElement !== selector) (canResume ? resume : start).focus()
     },
     close() {
       menu.hidden = true

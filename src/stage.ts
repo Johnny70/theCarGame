@@ -7,6 +7,7 @@ import { createBarrierView } from './barrierView.ts'
 import { type Car, createCar } from './car.ts'
 import { createCheckpointView } from './checkpointView.ts'
 import { GRAVITY, PHYSICS_STEP } from './config.ts'
+import { createLoopRide, type LoopRide } from './loop.ts'
 import { createMinimap, type Minimap } from './minimap.ts'
 import { createRace, type Race } from './race.ts'
 import { createRaceHud, type RaceHud } from './raceHud.ts'
@@ -22,6 +23,7 @@ export interface Stage {
   barriers: Barriers
   car: Car
   race: Race
+  loop: LoopRide | null
   raceHud: RaceHud
   minimap: Minimap
   dispose(): void
@@ -56,6 +58,7 @@ export async function createStage(def: TrackDef, recordable: () => boolean): Pro
     world,
     barriers,
     car,
+    loop: layout.loop && createLoopRide(layout.loop),
     race: createRace(layout.finish, layout.checkpoints, layout.laps, loadRun(def.id), recordable),
     raceHud: createRaceHud(def),
     minimap: createMinimap(document.querySelector<HTMLCanvasElement>('#minimap')!, layout),

@@ -3,6 +3,8 @@ import * as THREE from 'three'
 import { ROAD_SCALE } from './config.ts'
 import { planDecor } from './decorPlan.ts'
 import { centered, loadModel } from './models.ts'
+import { GROUND_HALF, LOOP } from './config.ts'
+import { createLoopView } from './loopView.ts'
 import { createRampColliders } from './rampColliders.ts'
 import { createRoadRibbon } from './roadRibbon.ts'
 import { createSurfacer } from './surfaces.ts'
@@ -10,6 +12,7 @@ import { textureTreeCrown } from './treeCrown.ts'
 import { BARRIER_OFFSET, type Gate, type Layout, ROAD_WIDTH, RAMP_FLATTEN } from './trackBuilder.ts'
 
 const GROUND_Y = -0.09
+const GROUND_TILES = 128 // 125 m per ruta
 const ROAD_Y = -0.07 - 0.01 * ROAD_SCALE // lägger asfalten i nivå med hjulen
 const TREE_SCALE = 8
 const TREE_MARGIN = 9 // utanför sargen
@@ -41,11 +44,12 @@ function createCheckeredLine(gate: Gate): THREE.Mesh {
 
 /** Banan och omgivningen. Marken är plan; bara ramperna behöver egen kollision. */
 export async function createScenery(scene: THREE.Object3D, world: RAPIER.World, layout: Layout): Promise<void> {
-  world.createCollider(RAPIER.ColliderDesc.cuboid(1500, 1, 1500).setTranslation(0, -1.07, 0))
+  world.createCollider(RAPIER.ColliderDesc.cuboid(GROUND_HALF, 1, GROUND_HALF).setTranslation(0, -1.07, 0))
   createRampColliders(world, layout)
 
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(3000, 3000),
+    // Uppdelat i rutor: med två jättetrianglar blir djupet så grovt att gräset flimrar genom asfalten.
+    new THREE.PlaneGeometry(2 * GROUND_HALF, 2 * GROUND_HALF, GROUND_TILES, GROUND_TILES),
     new THREE.MeshStandardMaterial({ color: 0x6fbf73, name: 'grass' }),
   )
   ground.rotation.x = -Math.PI / 2
@@ -94,7 +98,10 @@ export async function createScenery(scene: THREE.Object3D, world: RAPIER.World, 
     copy.scale.y *= flatten
   }
 
-  const decor = planDecor(layout)
+  // Runt loopen hålls fritt, så att kameran ser hela varvet.
+  const open = (x: number, z: number): boolean => !layout.loop || Math.hypot(x - layout.loop.x, z - layout.loop.z) > LOOP.clearance
+  if (layout.loop) scene.add(createLoopView(layout.loop))
+  const decor = planDecor(layout).filter((d) => open(d.x, d.z))
   const names = [...new Set(decor.map((d) => d.model))]
   const props = new Map(await Promise.all(names.map(async (n) => [n, centered(await loadModel(n))] as const)))
   for (const d of decor) place(props.get(d.model)!, d.x, GROUND_Y, d.z, d.scale, d.turn)
@@ -110,7 +117,7 @@ export async function createScenery(scene: THREE.Object3D, world: RAPIER.World, 
       const z = p.z - p.dx * reach
       const free = layout.path.every((other) => Math.hypot(other.x - x, other.z - z) > BARRIER_OFFSET + 6)
       const clear = decor.every((d) => Math.hypot(d.x - x, d.z - z) > d.radius + 2)
-      if (free && clear) place(tree, x, GROUND_Y, z, TREE_SCALE)
+      if (free && clear && open(x, z)) place(tree, x, GROUND_Y, z, TREE_SCALE)
     }
   }
 }

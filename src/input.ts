@@ -20,6 +20,10 @@ interface Actions {
   isMenuOpen(): boolean
   menuMove(direction: Direction): void
   menuSelect(): void
+  isReplaying(): boolean
+  watchReplay(): void
+  closeReplay(): void
+  replayCamera(by: number): void
   toggleLab(): void
   compareLab(): void
 }
@@ -32,8 +36,17 @@ export function createInput(actions: Actions): () => CarInput {
     if (e.target instanceof HTMLInputElement) return
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault()
     if (e.code === 'KeyR' && !e.repeat) actions.reset()
+    if (actions.isReplaying() && !e.repeat) {
+      if (e.code === 'Escape') return actions.closeReplay()
+      if (e.code === 'ArrowLeft') actions.replayCamera(-1)
+      if (e.code === 'ArrowRight' || e.code === 'KeyC') actions.replayCamera(1)
+    }
+    if (e.code === 'KeyV' && !e.repeat && !actions.isMenuOpen()) actions.watchReplay()
     if (e.code === 'KeyM' && !e.repeat) actions.toggleSound()
     if (e.code === 'Escape' && !e.repeat) actions.toggleMenu()
+    if ((e.code === 'ArrowLeft' || e.code === 'ArrowRight') && !e.repeat && actions.isMenuOpen() && !actions.splashVisible()) {
+      actions.menuMove(e.code === 'ArrowLeft' ? 'left' : 'right')
+    }
     if (e.code === 'KeyT' && !e.repeat) actions.toggleLab()
     if (e.code === 'KeyB' && !e.repeat) actions.compareLab()
     pressed.add(e.code)
@@ -58,12 +71,20 @@ export function createInput(actions: Actions): () => CarInput {
       }
       if (tapped('lab')) actions.toggleLab()
       if (tapped('compare')) actions.compareLab()
-      if (tapped('menu')) actions.toggleMenu()
+      if (actions.isReplaying()) {
+        if (tapped('back') || tapped('menu')) actions.closeReplay()
+        if (tapped('left')) actions.replayCamera(-1)
+        if (tapped('right')) actions.replayCamera(1)
+        if (tapped('restart')) actions.reset()
+      } else if (tapped('menu')) actions.toggleMenu()
       else if (actions.isMenuOpen()) {
         if (tapped('back')) actions.toggleMenu()
         for (const direction of ['up', 'down', 'left', 'right'] as const) if (tapped(direction)) actions.menuMove(direction)
         if (tapped('select')) actions.menuSelect()
-      } else if (tapped('restart')) actions.reset()
+      } else {
+        if (tapped('restart')) actions.reset()
+        if (tapped('back')) actions.watchReplay()
+      }
     }
     previous = state
     return state

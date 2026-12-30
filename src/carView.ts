@@ -1,11 +1,11 @@
 import * as THREE from 'three'
-import type { Car } from './car.ts'
+import { type Car, WHEEL_RADIUS } from './car.ts'
 import { paintCar } from './carPaint.ts'
 import { AXLE_HEIGHT } from './cars/parts.ts'
-import { CAR_SCALE, RACE, TAP_DRIFT } from './config.ts'
+import { CAR_SCALE, TAP_DRIFT } from './config.ts'
 import { addSponsorDecals } from './sponsor.ts'
 import type { CarModel } from './cars/index.ts'
-import { bodyHeight, bodyLift, type Drop } from './rideHeight.ts'
+import { bodyHeight, bodyLift, levelled, wheelHeights } from './rideHeight.ts'
 import { reflect } from './sky.ts'
 
 /** Spinnande bakhjul och vridna framhjul under däckvärmningen. */
@@ -24,9 +24,11 @@ export interface CarView {
   snap(): void
   /**
    * drift (-1 till 1) ritar bilen sned och krängande utöver vad fysiken gör.
-   * drop lyfter bilen och snurrar den runt sin längdaxel, före start.
+   * height lyfter bilen ovanför marken, före start.
    */
-  render(alpha: number, drift?: number, burnout?: Burnout, drop?: Drop): void
+  render(alpha: number, drift?: number, burnout?: Burnout, height?: number): void
+  /** Ställer bilen för en repris; `rolled` är meter den rullat sedan förra bildrutan. */
+  replay(position: THREE.Vector3, rotation: THREE.Quaternion, rolled: number): void
   /** Världsläget för vänster (1) eller höger (-1) bakhjul. */
   rearWheel(side: number, target: THREE.Vector3): THREE.Vector3
 }
@@ -80,22 +82,22 @@ export function createCarView(
   /** alpha anger hur långt vi kommit mellan två fysiksteg, 0–1. */
   let shown = 0
 
-  function render(alpha: number, drift = 0, burnout?: Burnout, { height, roll }: Drop = { height: 0, roll: 0 }): void {
+  function render(alpha: number, drift = 0, burnout?: Burnout, height = 0): void {
     shown += (drift - shown) * 0.25
     group.position.lerpVectors(previousPosition, position, alpha)
     group.quaternion.slerpQuaternions(previousRotation, rotation, alpha)
-    group.position.y += height // kameran följer med upp
+    if (!car.airborne()) levelled(group.quaternion)
     // Hjulens höjd i modellens mått, räknat som för fysikens hjulradie.
-    const heights = wheels.map((node) => {
-      const { wheel } = node.userData as { wheel: number }
-      const mount = car.vehicle.wheelChassisConnectionPointCs(wheel)!
-      return (mount.y - car.vehicle.wheelSuspensionLength(wheel)!) / CAR_SCALE
-    })
+    const heights = wheelHeights(
+      car,
+      wheels.map((node) => (node.userData as { wheel: number }).wheel),
+      group.position,
+      group.quaternion,
+    )
+    group.position.y += height // kameran följer med upp
     const lift = bodyLift(heights.map((height) => height - AXLE_HEIGHT))
-    // Modellens nollpunkt ligger vid marken; flytta den så att bilen snurrar runt sin mitt.
-    body.position.x = RACE.dropRollPivot * Math.sin(roll)
-    body.position.y = bodyHeight(lift, car.kart.hop()) + RACE.dropRollPivot * (1 - Math.cos(roll))
-    body.rotation.set(0, shown * TAP_DRIFT.visualAngle, shown * TAP_DRIFT.lean + roll)
+    body.position.y = bodyHeight(lift, car.kart.hop())
+    body.rotation.set(0, shown * TAP_DRIFT.visualAngle, shown * TAP_DRIFT.lean)
     if (burnout) {
       body.rotation.y = burnout.steer * 0.08 // nosen vickar med
       body.position.y += (Math.random() - 0.5) * burnout.shake
@@ -111,6 +113,20 @@ export function createCarView(
     })
   }
 
+  function replay(at: THREE.Vector3, turned: THREE.Quaternion, rolled: number): void {
+    group.position.copy(at)
+    group.position.y = Math.max(at.y, 0) // i fart sjunker fysikens kropp; bilden ska stå på vägen
+    levelled(group.quaternion.copy(turned))
+    body.position.y = 0
+    body.rotation.set(0, 0, 0)
+    for (const node of wheels) {
+      const { spin, drop } = node.userData as { spin: number; drop: number }
+      node.position.y = AXLE_HEIGHT - drop
+      node.rotation.y = 0
+      node.rotation.x += (rolled / WHEEL_RADIUS) * spin
+    }
+  }
+
   const rearWheel = (side: number, target: THREE.Vector3): THREE.Vector3 =>
     group.localToWorld(target.set(side * 0.24 * CAR_SCALE, 0.05 * CAR_SCALE, -0.56 * CAR_SCALE))
 
@@ -119,5 +135,5 @@ export function createCarView(
     snap()
   }
 
-  return { group, setModel, setCar, capture, snap, render, rearWheel }
+  return { group, setModel, setCar, capture, snap, render, replay, rearWheel }
 }

@@ -3,6 +3,7 @@ export const PHYSICS_STEP = 1 / 60
 export const GRAVITY = 20 // mer än verklig gravitation ger snabbare, tyngre arkadkänsla
 
 export const CAR_SCALE = 3
+export const GROUND_HALF = 8000 // meter från mitten till markens kant; Nürburgring når 5,5 km
 export const ROAD_SCALE = 20 // även vägens bredd i meter
 
 export const CAR = {
@@ -125,7 +126,6 @@ export const RACE = {
   startSetback: 4, // meter bakom startlinjen
   dropHeight: 6, // meter; så högt hänger bilen före start
   dropDoneBefore: 1, // sekunder före "kör" då den står på marken
-  dropRollPivot: 1, // meter över hjulens underkant, mitt i bilen
 }
 
 
@@ -144,6 +144,18 @@ export const DASHBOARD = {
   wheelTurn: 100, // grader ratten vrids vid fullt utslag
 }
 // Däckvärmningen före start.
+// Loopen på banan Loopen.
+export const LOOP = {
+  radius: 14, // meter
+  width: 9, // vägbanans bredd i loopen
+  shift: 10, // så långt i sidled den förflyttar sig, så att in- och utfart går fria
+  minSpeed: 50, // m/s; långsammare kommer man inte runt
+  catchWidth: 12, // meter från vägens mitt; hela vägen, så att den inte går att köra förbi
+  catchHeight: 2,
+  clearance: 55, // meter runt loopen utan kulisser, så att kameran ser den
+  camera: { side: 38, height: 16, back: 8 },
+}
+
 export const TYRES = {
   limitSeconds: 6, // längre än så får det inte ta
   holdSeconds: 0.5, // så länge båda ska vara gröna för att bli klar i förtid
@@ -319,4 +331,5 @@ export const DRIFT_BOOST = {
 
 export const RIDE = {
   maxWheelRise: 0.006, // så långt får ett hjul gå upp i karossen, i modellens mått
+  lean: 0.08, // andel av fysikens krängning som ritas; hela ger upp till 47° och hjul under vägen
 }

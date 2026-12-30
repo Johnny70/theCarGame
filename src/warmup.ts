@@ -23,6 +23,18 @@ export function gripFor(heat: number): number {
   return 1 + (TYRES.bestGrip - 1) * Math.min(heat / TYRES.greenFrom, 1)
 }
 
+// Så långt in i det gröna värmer man, så att däcket inte hinner svalna ur det innan nästa tryck.
+const REAR_MARGIN = 0.12
+const FRONT_MARGIN = 0.06
+
+/** Vad spelaren ska göra just nu för respektive axel. */
+export function warmupAdvice(front: number, rear: number): { front: string; rear: string } {
+  return {
+    front: front < TYRES.greenFrom + FRONT_MARGIN ? 'VIFTA!' : 'STILLA',
+    rear: rear < TYRES.greenFrom + REAR_MARGIN ? 'GASA!' : 'SLÄPP!',
+  }
+}
+
 const inGreen = (heat: number): boolean => heat >= TYRES.greenFrom && heat <= TYRES.greenTo
 const limit = (heat: number): number => Math.min(Math.max(heat, 0), 1)
 

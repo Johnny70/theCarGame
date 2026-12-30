@@ -27,6 +27,8 @@ export interface Race {
   state(): Readonly<RaceState>
   /** Anropas efter varje fysiksteg med bilens läge före och efter. */
   step(from: Point, to: Point, pose: Pose, dt: number): RaceEvent
+  /** Det avslutade loppets körning, för reprisen; null innan man gått i mål. */
+  recording(): Run | null
   /** Börjar om med en ny nedräkning. */
   restart(countdownSeconds?: number): void
 }
@@ -137,5 +139,8 @@ export function createRace(
     samples = []
   }
 
-  return { state: () => state, step, restart }
+  const recording = (): Run | null =>
+    state.phase === 'finished' && samples.length > 1 ? { time: state.time, splits, samples } : null
+
+  return { state: () => state, step, restart, recording }
 }

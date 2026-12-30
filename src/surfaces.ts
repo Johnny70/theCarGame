@@ -1,11 +1,12 @@
-// Texturer för Kenney-bitarnas asfalt och gräs. Asfalten ritas i gråskala och multipliceras med materialets färg.
-// Gräset är ett foto; saknas filen ritas det på samma sätt som asfalten.
+// Texturer för banornas asfalt och gräs, båda foton. Saknas filerna ritas en kornig yta i gråskala
+// som multipliceras med materialets färg.
 import * as THREE from 'three'
 
 const SIZE = 256
 const GRASS_PHOTO = 'textures/spring-grass-2k.jpg'
 const PHOTO_SIZE = 2048
 const PHOTO_REPEATS = 2 // fotot läggs 2×2 gånger per randpar
+const ASPHALT_PHOTOS = ['asphalt-color', 'asphalt-normal', 'asphalt-roughness']
 const STRIPE_SHADE = 'rgba(0, 0, 0, 0.16)'
 const GRASS_BRIGHTNESS = 1.35 // fotot är mörkt för en arkadbana
 
@@ -63,17 +64,48 @@ async function loadGrassPhoto(): Promise<THREE.Texture | null> {
   return toTexture(canvas)
 }
 
+interface Maps {
+  map: THREE.Texture
+  normalMap?: THREE.Texture
+  roughnessMap?: THREE.Texture
+}
+
+/** Asfaltens färg, kornighet och blankhet, eller null om någon fil saknas. */
+async function loadAsphaltPhotos(): Promise<Maps | null> {
+  const loader = new THREE.TextureLoader()
+  const load = (name: string): Promise<THREE.Texture> => loader.loadAsync(`${import.meta.env.BASE_URL}textures/${name}.jpg`)
+  const textures = await Promise.all(ASPHALT_PHOTOS.map(load)).catch(() => null)
+  if (!textures) {
+    console.warn('Kunde inte läsa asfaltens bilder, ritar asfalten i stället')
+    return null
+  }
+  for (const texture of textures) {
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping
+    texture.anisotropy = 8
+  }
+  const [map, normalMap, roughnessMap] = textures
+  map.colorSpace = THREE.SRGBColorSpace
+  return { map, normalMap, roughnessMap }
+}
+
 /**
  * Lägger texturen utifrån läget i världen i stället för modellens UV-koordinater,
  * så att mönstret går obrutet över skarvarna mellan bitar och mark.
  */
-function applySurface(material: THREE.MeshStandardMaterial, surface: Surface, texture: THREE.Texture): void {
-  material.map = texture
+function applySurface(material: THREE.MeshStandardMaterial, surface: Surface, maps: Maps): void {
+  Object.assign(material, maps)
   material.onBeforeCompile = (shader) => {
+    const uv = `(modelMatrix * vec4(transformed, 1.0)).xz / ${surface.meters.toFixed(1)}`
     shader.vertexShader = shader.vertexShader.replace(
       '#include <worldpos_vertex>',
       `#include <worldpos_vertex>
-      vMapUv = (modelMatrix * vec4(transformed, 1.0)).xz / ${surface.meters.toFixed(1)};`,
+      vMapUv = ${uv};
+      #ifdef USE_NORMALMAP
+        vNormalMapUv = ${uv};
+      #endif
+      #ifdef USE_ROUGHNESSMAP
+        vRoughnessMapUv = ${uv};
+      #endif`,
     )
   }
   material.customProgramCacheKey = () => `surface-${surface.meters}`
@@ -82,16 +114,21 @@ function applySurface(material: THREE.MeshStandardMaterial, surface: Surface, te
 
 /** Returnerar en funktion som klär alla material med namnen 'road' och 'grass' i en modell. */
 export async function createSurfacer(): Promise<(object: THREE.Object3D) => void> {
-  const photo = await loadGrassPhoto()
-  const textures = { road: createTexture(SURFACES.road), grass: photo ?? createTexture(SURFACES.grass) }
+  const [grass, asphalt] = await Promise.all([loadGrassPhoto(), loadAsphaltPhotos()])
+  const maps = {
+    road: asphalt ?? { map: createTexture(SURFACES.road) },
+    grass: { map: grass ?? createTexture(SURFACES.grass) },
+  }
   return (object) => {
     object.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return
       for (const material of [o.material].flat() as THREE.MeshStandardMaterial[]) {
         const name = material.name
         if (name !== 'road' && name !== 'grass') continue
-        if (name === 'grass' && photo) material.color.setScalar(GRASS_BRIGHTNESS) // fotot har sin egen färg
-        applySurface(material, SURFACES[name], textures[name])
+        // Fotona har sin egen färg, så materialets får inte tona dem.
+        if (name === 'grass' && grass) material.color.setScalar(GRASS_BRIGHTNESS)
+        if (name === 'road' && asphalt) material.color.setScalar(1)
+        applySurface(material, SURFACES[name], maps[name])
       }
     })
   }

@@ -1,4 +1,7 @@
 import { ANDERSTORP } from './anderstorp.ts'
+import { MONACO } from './monaco.ts'
+import { MONZA } from './monza.ts'
+import { NURBURGRING } from './nurburgring.ts'
 import type { SKIES } from './sky.ts'
 
 // Banorna. En bana är en rad bitar, separerade med mellanslag:
@@ -13,6 +16,7 @@ export interface TrackDef {
   route?: readonly (readonly [number, number])[]
   checkpointSpacing?: number // meter mellan mellantiderna
   stands?: number // antal läktare; utelämnat ger en vid varje raka
+  loopAt?: number // meter längs banan där en loop står, på en raka
   sky: keyof typeof SKIES
   medals: { gold: number; silver: number; bronze: number } // sekunder
 }
@@ -43,6 +47,17 @@ export const TRACKS: readonly TrackDef[] = [
     medals: { gold: 19, silver: 20.5, bronze: 23 },
   },
   {
+    id: 'loopen1',
+    name: 'Loopen',
+    sky: 'clear',
+    laps: null,
+    pieces: 'S S S S S S S S S S S S S S L3 S S S S S S',
+    loopAt: 190,
+    checkpointSpacing: 200, // en kontroll, väl efter loopen
+    stands: 0,
+    medals: { gold: 8.8, silver: 9.4, bronze: 10.5 },
+  },
+  {
     id: 'anderstorp1',
     name: 'Anderstorp',
     sky: 'day',
@@ -52,6 +67,39 @@ export const TRACKS: readonly TrackDef[] = [
     checkpointSpacing: 600,
     stands: 2, // som i verkligheten mest åskådare vid start och mål, resten är öppna fält
     medals: { gold: 65.5, silver: 71, bronze: 80 },
+  },
+  {
+    id: 'monza1',
+    name: 'Monza',
+    sky: 'sunset',
+    laps: 1,
+    pieces: '',
+    route: MONZA,
+    checkpointSpacing: 600,
+    stands: 2,
+    medals: { gold: 85.5, silver: 93, bronze: 105 },
+  },
+  {
+    id: 'nurburgring1',
+    name: 'Nürburgring',
+    sky: 'day',
+    laps: 1,
+    pieces: '',
+    route: NURBURGRING,
+    checkpointSpacing: 1500,
+    stands: 2,
+    medals: { gold: 315, silver: 345, bronze: 385 },
+  },
+  {
+    id: 'monaco1',
+    name: 'Monaco',
+    sky: 'clear',
+    laps: 1,
+    pieces: '',
+    route: MONACO,
+    checkpointSpacing: 500,
+    stands: 2,
+    medals: { gold: 68, silver: 74, bronze: 83 },
   },
 ]
 

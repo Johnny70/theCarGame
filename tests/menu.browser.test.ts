@@ -19,7 +19,7 @@ const SETUP = `
     pad.buttons[i] = { pressed: true, value: 1 }; await frames()
     pad.buttons[i] = { pressed: false, value: 0 }; await frames()
   }
-  window.buttons = () => [...document.querySelectorAll('#menu button')].filter((b) => !b.hidden)
+  window.buttons = () => [...document.querySelectorAll('#menu button')].filter((b) => !b.hidden && !b.hasAttribute('data-mouse'))
 `
 
 // Körs i sidan: stäng startskärmen, gå igenom alla knappar och starta loppet.
@@ -31,13 +31,23 @@ const WALK = `(async () => {
   while (queue.length) {
     const from = queue.pop()
     for (const [x, y] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+      // Vänster och höger på banvalet byter bana, det prövas för sig.
+      if (all[from].id === 'menu-track' && x !== 0) continue
       all[from].focus()
       await stick(x, y); await stick(0, 0)
       const to = all.indexOf(document.activeElement)
       if (!reached.has(to)) { reached.add(to); queue.push(to) }
     }
   }
-  all[0].focus()
+  const selector = document.querySelector('#menu-track')
+  const trackBefore = selector.textContent
+  selector.focus()
+  await stick(1, 0); await stick(0, 0)
+  while (selector.textContent === trackBefore) await frames()
+  const switched = document.activeElement === selector
+  await stick(-1, 0); await stick(0, 0)
+  while (selector.textContent !== trackBefore) await frames()
+  all[1].focus()
   await stick(0.6, 0.72)
   const first = document.activeElement.textContent
   for (const [x, y] of [[0.74, 0.72], [0.7, 0.73], [0.78, 0.7]]) await stick(x, y)
@@ -47,7 +57,12 @@ const WALK = `(async () => {
   await button(0)
   const started = document.querySelector('#menu').hidden
   await button(9)
-  return { count: all.length, reached: reached.size, first, after, started, reopened: !document.querySelector('#menu').hidden }
+  const reopened = !document.querySelector('#menu').hidden
+  document.querySelector('#menu-tyres').focus()
+  await button(0)
+  await frames()
+  const warming = !document.querySelector('#warmup').hidden
+  return { count: all.length, reached: reached.size, first, after, started, reopened, warming, switched }
 })()`
 
 test('hela menyn går att styra med spaken', { skip: !chrome && 'Chrome saknas', timeout: 90_000 }, async (t) => {
@@ -94,12 +109,14 @@ test('hela menyn går att styra med spaken', { skip: !chrome && 'Chrome saknas',
   await send('Page.addScriptToEvaluateOnNewDocument', { source: SETUP })
   await send('Page.navigate', { url: server.resolvedUrls!.local[0] })
   // Menyn är klar när banorna fyllts i.
-  while (!(await run(`!!document.querySelector('#menu-tracks button')`))) await sleep(500)
+  while (!(await run(`!!document.querySelector('#menu-track').textContent`))) await sleep(500)
   await sleep(1000)
   const result = await run(WALK)
 
   assert.equal(result.reached, result.count, 'alla knappar går att nå')
+  assert.ok(result.switched, 'spaken byter bana och markeringen står kvar på banvalet')
   assert.equal(result.after, result.first, 'darr i spaken flyttar inte markeringen')
   assert.ok(result.started, 'A på Kör startar loppet')
   assert.ok(result.reopened, 'menyknappen öppnar menyn igen')
+  assert.ok(result.warming, 'A på Värm däcken startar värmningen')
 })

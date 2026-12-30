@@ -272,6 +272,50 @@ body {
   text-align: center;
 }
 
+#result button,
+#replay button {
+  padding: 6px 14px;
+  border: 2px solid #ffffff55;
+  border-radius: 8px;
+  background: #ffffff1f;
+  color: #fff;
+  font: 600 16px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+#replay {
+  position: fixed;
+  bottom: 4%;
+  left: 50%;
+  translate: -50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: #10141cbb;
+  color: #fff;
+  white-space: nowrap;
+}
+
+#replay[hidden] {
+  display: none;
+}
+
+#replay-camera {
+  min-width: 110px;
+  text-align: center;
+}
+
+/* Under reprisen visas bara bilden och dess egna reglage. */
+.replaying #race,
+.replaying #drift,
+.replaying #banner,
+.replaying #result,
+.replaying #hud {
+  visibility: hidden;
+}
+
 #result-medal {
   font-size: 26px;
   font-weight: 700;
@@ -360,20 +404,20 @@ body {
 
 #menu-tracks {
   display: flex;
-  flex-wrap: wrap;
   gap: 6px;
 }
 
-#menu-tracks button {
-  flex: 1;
-  padding: 8px 2px;
-  font-size: 14px;
+#menu-tracks button[data-mouse] {
+  width: 44px;
+  font-size: 24px;
+  line-height: 1;
 }
 
-#menu button[aria-pressed='true'] {
+#menu #menu-track {
+  flex: 1;
   background: #29d3ff;
   color: #10141c;
-  text-shadow: none;
+  font-weight: 800;
 }
 
 #gauges {
@@ -572,6 +616,14 @@ body {
   width: 52px;
 }
 
+/* Fast bredd, så att mätaren inte hoppar när ordet byts. */
+.axle em {
+  width: 84px;
+  text-align: left;
+  font-size: 18px;
+  color: #ffd60a;
+}
+
 .axle b {
   position: relative;
   flex: 1;
@@ -608,6 +660,34 @@ body {
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+
+/* Ligger över bildens "press any key" tills spelet går att starta. */
+#loading {
+  position: absolute;
+  bottom: calc(7.5vh - 30px);
+  left: 50%;
+  translate: -50%;
+  padding: 10px 20px;
+  border-radius: 8px;
+  background: #0b1220;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: #fff;
+  font: bold 16px system-ui, sans-serif;
+  text-shadow: 0 1px 4px #000;
+}
+
+#loading[hidden] {
+  display: none;
+}
+
+#loading progress {
+  width: min(420px, 70vw);
+  height: 14px;
+  accent-color: #ffd21f;
 }
 
 /* Gammal tv: tunna linjer, mörkare hörn, svagt flimmer och varmare färger. Värden efter Wittys lugna CRT. */

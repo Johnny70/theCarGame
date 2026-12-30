@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { type CarInput, type DriftStyle } from './car.ts'
 import { countdownPose, menuPose, WARMUP_POSE } from './cameraPose.ts'
 import { CARS, findCar } from './cars/index.ts'
-import { dropPose } from './rideHeight.ts'
+import { descentHeight } from './rideHeight.ts'
 import { createCarView } from './carView.ts'
 import { createChaseCamera } from './chaseCamera.ts'
 import { DRIFT, DRIFT_BOOST, ENGINE, EXPLOSION, PEDAL_PRESSED, PHYSICS_STEP, RACE, SPARKS, SKID, SMOKE, TAP_DRIFT, TYRES } from './config.ts'
@@ -18,6 +18,8 @@ import { createMenu } from './menu.ts'
 import { createMusic } from './music.ts'
 import { saveRun } from './records.ts'
 import { applySky, SKIES } from './sky.ts'
+import { loopVantage } from './loop.ts'
+import { createReplay } from './replay.ts'
 import { createSound } from './sound.ts'
 import { createStage } from './stage.ts'
 import { createStartBoost } from './startBoost.ts'
@@ -137,6 +139,8 @@ let dropHeight = 0 // så högt över marken bilen ritas före start
 let airSeconds = 0 // hur länge hjulen varit i luften
 function placeAtStart(countdownSeconds?: number): void {
   stage.car.reset()
+  stage.loop?.cancel()
+  replay.stop()
   stage.race.restart(countdownSeconds)
   startBoost.reset()
   driftBoost.reset()
@@ -183,6 +187,34 @@ const screen = createScreen(
   document.querySelector<HTMLElement>('#menu-static')!,
 )
 const analog = createAnalog(renderer)
+
+const replay = createReplay(document.querySelector<HTMLElement>('#replay')!)
+/** Visar det senaste loppet igen, om man gått i mål. */
+function watchReplay(): void {
+  const run = stage.race.recording()
+  if (!run || replay.active() || menu.isOpen()) return
+  // Annars hänger rök och skräp stilla i luften genom hela reprisen.
+  explosion.clear()
+  smoke.clear()
+  sparks.clear()
+  replay.start(run, stage.layout)
+  ;(document.activeElement as HTMLElement | null)?.blur()
+}
+function closeReplay(): void {
+  replay.stop()
+  view.snap()
+  snapCamera = true
+}
+const onReplayClick = (id: string, action: () => void): void => {
+  document.getElementById(id)!.addEventListener('click', (event) => {
+    action()
+    ;(event.currentTarget as HTMLElement).blur() // så att mellanslag inte trycker igen
+  })
+}
+onReplayClick('result-replay', watchReplay)
+onReplayClick('replay-prev', () => replay.nextCamera(-1))
+onReplayClick('replay-next', () => replay.nextCamera(1))
+onReplayClick('replay-close', closeReplay)
 
 const menu = createMenu(stage.layout.def, {
   start: () => {
@@ -241,6 +273,10 @@ const readInput = createInput({
   isMenuOpen: () => menu.isOpen(),
   menuMove: (direction) => menu.move(direction),
   menuSelect: () => menu.select(),
+  isReplaying: () => replay.active(),
+  watchReplay,
+  closeReplay,
+  replayCamera: (by) => replay.nextCamera(by),
   toggleLab: () => lab?.toggle(),
   compareLab: () => lab?.compare(),
   toggleMenu: () => {
@@ -270,20 +306,34 @@ renderer.setAnimationLoop((time) => {
   timer.update(time)
   const dt = Math.min(timer.getDelta(), 0.1)
 
+  // Läses före pausen: ett tryck på kontrollen kan stänga menyn, och det ska gälla direkt.
+  const input = readInput()
   // Fast tidssteg: samma körning oavsett bildfrekvens.
   const paused = menu.isOpen()
   accumulator = paused ? 0 : accumulator + dt
   menuSeconds += dt
   document.body.classList.toggle('menu-open', paused)
   music.setInMenu(paused)
-  const input = readInput()
   if (paused) tyres.cancel()
   if (tyres.step(input.throttle, input.steer, dt)) {
     sound.beep(tyres.grip() > 1 ? 1320 : 220, 0.3)
     placeAtStart() // rakt in i nedräkningen
   }
   soundHint.hidden = !sound.blocked()
-  const { car, race, world, barriers, raceHud, layout, minimap } = stage
+  const { car, race, world, barriers, raceHud, layout, minimap, loop } = stage
+  const shown = paused ? null : replay.step(dt)
+  if (shown) {
+    accumulator = 0
+    view.replay(shown.position, shown.rotation, shown.speed * dt)
+    ghostView.render(null, null, carModel)
+    replay.aim(chase.camera)
+    sun.position.copy(shown.position).add(sunOffset)
+    sun.target.position.copy(shown.position)
+    sound.update({ speed: shown.speed, slip: 0, throttle: true, engine: drivetrain(shown.speed, true, dt, false, false) })
+    renderer.render(scene, chase.camera)
+    if (screen.disturbed()) analog(time / 1000)
+    return
+  }
   while (accumulator >= PHYSICS_STEP) {
     if (tyres.active()) {
       // Bilen står kvar och loppet väntar medan däcken värms.
@@ -296,7 +346,8 @@ renderer.setAnimationLoop((time) => {
     const racing = race.state().phase === 'racing'
     car.setTyres(tyres.grip())
     car.setDriftStyle(driftStyle)
-    car.update(racing ? input : HELD, PHYSICS_STEP)
+    // På rälsen i loopen styr varken förare eller fysik.
+    if (!loop?.active()) car.update(racing ? input : HELD, PHYSICS_STEP)
     if (race.state().phase !== 'finished') {
       const { result, acceleration } = startBoost.step(racing, input.throttle > PEDAL_PRESSED, PHYSICS_STEP)
       car.push(acceleration, PHYSICS_STEP)
@@ -309,7 +360,8 @@ renderer.setAnimationLoop((time) => {
     const from = car.body.translation()
     const velocity = car.body.linvel()
     world.step()
-    const hit = barriers.apply(car.body, velocity, PHYSICS_STEP)
+    if (loop && race.state().phase !== 'countdown' && loop.step(car.body, from, PHYSICS_STEP) === 'short') raceHud.warn('Mer fart!')
+    const hit = loop?.active() ? { touching: false, impact: 0, end: false } : barriers.apply(car.body, velocity, PHYSICS_STEP)
     if (hit.touching) car.blockDrift(DRIFT.wallPause) // annars pressar driften in bilen i sargen
     if (hit.impact > DRIFT_BOOST.crashImpact) driftBoost.reset()
     if (hit.end && hit.impact >= EXPLOSION.minImpact && !exploded) {
@@ -341,14 +393,14 @@ renderer.setAnimationLoop((time) => {
   burnoutSpin += warming ? input.throttle * dt * 60 : 0
   const before = race.state()
   // Under däckvärmningen står bilen på marken.
-  const drop = before.phase === 'countdown' && !warming ? dropPose(before.countdown, before.countdownTotal) : { height: 0, roll: 0 }
-  const landed = dropHeight > 0 && drop.height === 0 && !warming
-  dropHeight = drop.height
+  const height = before.phase === 'countdown' && !warming ? descentHeight(before.countdown, before.countdownTotal) : 0
+  const landed = dropHeight > 0 && height === 0 && !warming
+  dropHeight = height
   view.render(
     accumulator / PHYSICS_STEP,
     tap,
     warming ? { spin: burnoutSpin, steer: input.steer, shake: input.throttle * 0.04 } : undefined,
-    drop,
+    height,
   )
   showWarmup(tyres)
   // Spöket ritas vid samma tidpunkt som bilen, ett delsteg efter fysiken.
@@ -359,7 +411,8 @@ renderer.setAnimationLoop((time) => {
   if (paused) pose = menuPose(menuSeconds)
   else if (warming) pose = WARMUP_POSE
   else if (showIntro && state.phase === 'countdown') pose = countdownPose(state.countdownTotal, state.countdown)
-  chase.update(view.group, dt, snapCamera, pose, pose ? 0 : car.forwardSpeed(), pose ? 0 : tap)
+  const looping = !paused && loop?.active() ? layout.loop : null
+  chase.update(view.group, dt, snapCamera, pose, pose ? 0 : car.forwardSpeed(), pose ? 0 : tap, looping ? loopVantage(looping) : undefined)
   snapCamera = false
 
   if (!paused) explosion.update(dt)
@@ -416,7 +469,7 @@ renderer.setAnimationLoop((time) => {
   // Rök när bakdäcken spinner eller sladdar.
   const launching = state.phase === 'racing' && input.throttle > 0.9 && speed < SMOKE.launchSpeed
   const sliding = tap !== 0 || car.kart.direction() !== 0 || (driftStyle === 'classic' && input.handbrake && car.slideAngle() > DRIFT_BOOST.angle)
-  const smoking = !paused && !car.airborne() && (warming ? input.throttle > PEDAL_PRESSED : launching || sliding)
+  const smoking = !paused && !loop?.active() && !car.airborne() && (warming ? input.throttle > PEDAL_PRESSED : launching || sliding)
   smokeDue = smoking ? smokeDue + SMOKE.perSecond * dt : 0
   for (; smokeDue >= 1; smokeDue--) {
     for (const side of [1, -1]) smoke.puff(view.rearWheel(side, wheelPosition), warming && tyres.rear() > TYRES.greenTo)
@@ -446,7 +499,7 @@ renderer.setAnimationLoop((time) => {
   // Spår så snart däcken släpper, även utan rök.
   const marking =
     smoking ||
-    (!paused && !car.airborne() && (Math.abs(car.slipSpeed()) > SKID.fromSlip || (input.brake > SMOKE.brakeMarks && speed > SMOKE.launchSpeed)))
+    (!paused && !loop?.active() && !car.airborne() && (Math.abs(car.slipSpeed()) > SKID.fromSlip || (input.brake > SMOKE.brakeMarks && speed > SMOKE.launchSpeed)))
   ;[1, -1].forEach((side, wheel) => {
     // Höjden tas från hjulets kontakt med marken; bilen sjunker ihop i fart och spåret
     // hamnade annars under asfalten.

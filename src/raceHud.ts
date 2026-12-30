@@ -13,6 +13,8 @@ export interface RaceHud {
   showStart(result: StartResult): void
   show(event: RaceEvent, state: Readonly<RaceState>): void
   update(state: Readonly<RaceState>, dt: number): void
+  /** Visar en kort varning mitt i bilden. */
+  warn(text: string): void
 }
 
 export function createRaceHud(track: TrackDef): RaceHud {
@@ -45,6 +47,7 @@ export function createRaceHud(track: TrackDef): RaceHud {
   }
 
   return {
+    warn: (text) => flash(text, SLOWER),
     showStart(result) {
       if (result.jumped) return flash('Tjuvstart! Ingen boost', SLOWER)
       const percent = Math.round(result.boost * 100)
