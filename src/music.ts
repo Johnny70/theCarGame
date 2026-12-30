@@ -65,6 +65,7 @@ export function createMusic(onChange: (enabled: boolean) => void): Music {
   // Spärrar webbläsaren ljudet vid start lyckas uppspelningen vid första klicket eller tangenten.
   addEventListener('keydown', sync)
   addEventListener('pointerdown', sync)
+  addEventListener('pointerup', sync)
   document.addEventListener('visibilitychange', sync)
   onChange(enabled)
   sync()

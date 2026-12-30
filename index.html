@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>theCarGame</title>
   </head>
   <body>
@@ -57,6 +57,14 @@
         </div>
       </div>
     </div>
+    <div id="touch">
+      <div id="touch-brake">BROMS</div>
+      <div id="touch-slide">SLADD</div>
+      <button id="touch-restart" type="button" aria-label="Börja om">↻</button>
+      <button id="touch-menu" type="button" aria-label="Meny">☰</button>
+    </div>
+    <div id="tilt-hint" hidden>Spelet får inte läsa lutningen. Tillåt rörelsesensorer och ladda om.</div>
+    <div id="rotate">Vrid telefonen till liggande</div>
     <div id="race">
       <div id="race-time">0:00.00</div>
       <dl>
@@ -104,6 +112,7 @@
       <ul id="menu-medals"></ul>
       <button id="menu-car" type="button">Bil</button>
       <button id="menu-drift" type="button">Sladd</button>
+      <button id="menu-tilt" type="button" hidden>Lutning</button>
       <button id="menu-resume" type="button" hidden>Fortsätt</button>
       <button id="menu-start" type="button">Kör</button>
       <button id="menu-tyres" type="button">Värm däcken och kör</button>

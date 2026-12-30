@@ -14,6 +14,7 @@ import { createDrivetrain } from './drivetrain.ts'
 import { createExplosion } from './explosion.ts'
 import { createGhostView } from './ghostView.ts'
 import { createInput } from './input.ts'
+import { createTouch, isTouchDevice } from './touch.ts'
 import { createMenu } from './menu.ts'
 import { createMusic } from './music.ts'
 import { loadRun, saveRun } from './records.ts'
@@ -37,7 +38,9 @@ import { findTrack } from './tracks.ts'
 await RAPIER.init()
 
 const renderer = new THREE.WebGLRenderer({ antialias: true })
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+const mobile = isTouchDevice()
+// Telefoner får lägre upplösning och enklare skuggor.
+renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2))
 renderer.setSize(innerWidth, innerHeight)
 renderer.shadowMap.enabled = true
 document.querySelector('#app')!.append(renderer.domElement)
@@ -49,7 +52,7 @@ scene.fog = new THREE.Fog(0x9fd4ff, 120, 400)
 const sunOffset = new THREE.Vector3(20, 40, 10)
 const sun = new THREE.DirectionalLight(0xffffff, 2)
 sun.castShadow = true
-sun.shadow.mapSize.set(2048, 2048)
+sun.shadow.mapSize.setScalar(mobile ? 1024 : 2048)
 Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, far: 100 })
 scene.add(sun, sun.target, new THREE.HemisphereLight(0xffffff, 0x557755, 1.5))
 
@@ -301,6 +304,16 @@ const readInput = createInput({
 openMenu()
 // Ingen knapp är markerad bakom startskärmen; menyn öppnas på nytt när den försvinner.
 ;(document.activeElement as HTMLElement).blur()
+const touch = mobile
+  ? createTouch({
+      menuOpen: () => menu.isOpen(),
+      toggleMenu: () => {
+        if (!menu.isOpen()) openMenu()
+        else if (started) menu.close()
+      },
+      restart,
+    })
+  : null
 const splash = createSplash(document.querySelector<HTMLElement>('#splash')!, openMenu)
 
 addEventListener('resize', () => {
@@ -321,7 +334,8 @@ renderer.setAnimationLoop((time) => {
   const dt = Math.min(timer.getDelta(), 0.1)
 
   // Läses före pausen: ett tryck på kontrollen kan stänga menyn, och det ska gälla direkt.
-  const input = readInput()
+  const raw = readInput()
+  const input = touch ? touch.drive(raw, stage.race.state().phase === 'racing' && !menu.isOpen()) : raw
   // Fast tidssteg: samma körning oavsett bildfrekvens.
   const paused = menu.isOpen()
   accumulator = paused ? 0 : accumulator + dt

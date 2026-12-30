@@ -36,7 +36,7 @@ export function createChaseCamera(): ChaseCamera {
     const fov = BASE_FOV + SPEED_FEEL.extraFov * ratio * ratio
     camera.fov += (fov - camera.fov) * (snap ? 1 : 1 - Math.exp(-4 * dt))
     // Under körning lyfts bilden utan att perspektivet ändras; i menyn och nedräkningen inte.
-    lift += ((pose === CHASE_POSE ? DASHBOARD.liftView : 0) - lift) * (snap ? 1 : 1 - Math.exp(-4 * dt))
+    lift += ((pose === CHASE_POSE && !document.body.classList.contains('touch') ? DASHBOARD.liftView : 0) - lift) * (snap ? 1 : 1 - Math.exp(-4 * dt))
     camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * lift, innerWidth, innerHeight)
     // Följ bara bilens kurs i planet, så att kameran inte rullar med i hopp.
     forward.set(0, 0, 1).applyQuaternion(car.quaternion).setY(0)

@@ -1653,5 +1653,23 @@
     ],
     "outcome": "npm test (150) och bygge går igenom.",
     "note": "Tyrrell P34, musik och färg-tv med störningar var redan förval. Publicerad."
+  },
+  {
+    "ts": "2026-12-30T20:19:25.714Z",
+    "task": "Mobilläge: lutningsstyrning, automatisk gas, pekzoner och kompakt meny",
+    "files": [
+      "src/touch.ts",
+      "src/tilt.ts",
+      "src/main.ts",
+      "src/chaseCamera.ts",
+      "src/sound.ts",
+      "src/music.ts",
+      "src/style.css",
+      "index.html",
+      "tests/tilt.test.ts",
+      "docs/devlog.json"
+    ],
+    "outcome": "npm test (153) och bygge går igenom. Provkörd som emulerad telefon i Chrome.",
+    "note": "Inte provad på riktig telefon. iPhones lutningsfråga, ljud och prestanda är overifierade. Inte incheckad."
   }
 ]

@@ -118,6 +118,7 @@ export function createSound(
   }
   addEventListener('keydown', start)
   addEventListener('pointerdown', start)
+  addEventListener('pointerup', start) // på pekskärm räknas trycket först när fingret lyfts
   start() // lyckas direkt om webbläsaren alltid får spela ljud för sidan, annars vid första klicket
 
   // Tyst när fliken inte syns.
