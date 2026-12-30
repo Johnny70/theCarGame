@@ -56,6 +56,10 @@ const WALK = `(async () => {
   document.querySelector('#menu-start').focus()
   await button(0)
   const started = document.querySelector('#menu').hidden
+  // Även med mobilens stilmall ska en stängd meny verkligen försvinna.
+  document.body.classList.add('touch', 'short')
+  const shownOnPhone = getComputedStyle(document.querySelector('#menu')).display
+  document.body.classList.remove('touch', 'short')
   await button(9)
   const reopened = !document.querySelector('#menu').hidden
   // Utan webbläsarens fokus ska det ändå synas vilken knapp kontrollen står på.
@@ -65,7 +69,7 @@ const WALK = `(async () => {
   await button(0)
   await frames()
   const warming = !document.querySelector('#warmup').hidden
-  return { count: all.length, reached: reached.size, first, after, started, reopened, warming, switched, marked }
+  return { count: all.length, reached: reached.size, first, after, started, reopened, warming, switched, marked, shownOnPhone }
 })()`
 
 test('hela menyn går att styra med spaken', { skip: !chrome && 'Chrome saknas', timeout: 90_000 }, async (t) => {
@@ -121,6 +125,7 @@ test('hela menyn går att styra med spaken', { skip: !chrome && 'Chrome saknas',
   assert.equal(result.after, result.first, 'darr i spaken flyttar inte markeringen')
   assert.ok(result.started, 'A på Kör startar loppet')
   assert.ok(result.reopened, 'menyknappen öppnar menyn igen')
+  assert.equal(result.shownOnPhone, 'none', 'stängd meny syns inte på telefon')
   assert.equal(result.marked, 1, 'en knapp är markerad även utan fokus')
   assert.ok(result.warming, 'A på Värm däcken startar värmningen')
 })

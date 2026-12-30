@@ -28,3 +28,12 @@ export function tiltSteer(beta: number, gamma: number, screenAngle: number, full
   const beyond = Math.max(Math.abs(roll) - DEAD, 0) / (full - DEAD)
   return -Math.sign(roll) * Math.min(beyond, 1)
 }
+
+/**
+ * Vilken sida av telefonen som vänds uppåt när den läggs ner med skärmen kvar på högkant:
+ * 90 när högerkanten är uppåt, 270 när vänsterkanten är det, null när den inte lutar tydligt.
+ */
+export function sideUp(beta: number, gamma: number): 90 | 270 | null {
+  const x = Math.cos((beta * Math.PI) / 180) * Math.sin((gamma * Math.PI) / 180) // tyngdkraften åt höger
+  return x < -0.4 ? 90 : x > 0.4 ? 270 : null
+}

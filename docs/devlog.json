@@ -1671,5 +1671,32 @@
     ],
     "outcome": "npm test (153) och bygge går igenom. Provkörd som emulerad telefon i Chrome.",
     "note": "Inte provad på riktig telefon. iPhones lutningsfråga, ljud och prestanda är overifierade. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-30T20:31:28.417Z",
+    "task": "Publicering av mobilläget",
+    "files": [
+      "docs/devlog.json"
+    ],
+    "outcome": "Första publiceringen föll på ett GitHub-fel, omkörningen lyckades och sidan innehåller mobilläget.",
+    "note": "Fortfarande inte provat på riktig telefon."
+  },
+  {
+    "ts": "2026-12-30T20:43:45.639Z",
+    "task": "Mobil på iPhone: menyn låg kvar, pausen på högkant låste loppet, spelet låg inte ner",
+    "files": [
+      "src/touch.ts",
+      "src/viewport.ts",
+      "src/tilt.ts",
+      "src/main.ts",
+      "src/chaseCamera.ts",
+      "src/style.css",
+      "index.html",
+      "tests/tilt.test.ts",
+      "tests/menu.browser.test.ts",
+      "docs/devlog.json"
+    ],
+    "outcome": "Spelet vrids självt på högkant, pausen borttagen, stängd meny döljs. npm test (154) och bygge går igenom; provkört som emulerad telefon.",
+    "note": "Inte provat på riktig iPhone. Inte incheckad."
   }
 ]

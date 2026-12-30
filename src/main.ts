@@ -15,6 +15,7 @@ import { createExplosion } from './explosion.ts'
 import { createGhostView } from './ghostView.ts'
 import { createInput } from './input.ts'
 import { createTouch, isTouchDevice } from './touch.ts'
+import { viewSize } from './viewport.ts'
 import { createMenu } from './menu.ts'
 import { createMusic } from './music.ts'
 import { loadRun, saveRun } from './records.ts'
@@ -41,7 +42,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: true })
 const mobile = isTouchDevice()
 // Telefoner får lägre upplösning och enklare skuggor.
 renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2))
-renderer.setSize(innerWidth, innerHeight)
+renderer.setSize(...viewSize())
 renderer.shadowMap.enabled = true
 document.querySelector('#app')!.append(renderer.domElement)
 
@@ -304,9 +305,16 @@ const readInput = createInput({
 openMenu()
 // Ingen knapp är markerad bakom startskärmen; menyn öppnas på nytt när den försvinner.
 ;(document.activeElement as HTMLElement).blur()
+function resize(): void {
+  const [width, height] = viewSize()
+  chase.camera.aspect = width / height
+  chase.camera.updateProjectionMatrix()
+  renderer.setSize(width, height)
+}
+addEventListener('resize', resize)
 const touch = mobile
   ? createTouch({
-      menuOpen: () => menu.isOpen(),
+      resized: resize,
       toggleMenu: () => {
         if (!menu.isOpen()) openMenu()
         else if (started) menu.close()
@@ -316,11 +324,6 @@ const touch = mobile
   : null
 const splash = createSplash(document.querySelector<HTMLElement>('#splash')!, openMenu)
 
-addEventListener('resize', () => {
-  chase.camera.aspect = innerWidth / innerHeight
-  chase.camera.updateProjectionMatrix()
-  renderer.setSize(innerWidth, innerHeight)
-})
 
 // Webbläsaren startar inte ljudet av en knapp på handkontrollen.
 const soundHint = document.querySelector<HTMLElement>('#sound-hint')!

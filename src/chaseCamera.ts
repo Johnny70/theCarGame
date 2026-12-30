@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { type CameraPose, CHASE_POSE } from './cameraPose.ts'
+import { viewSize } from './viewport.ts'
 import { CAR, DASHBOARD, SPEED_FEEL, TAP_DRIFT } from './config.ts'
 
 /** Fast vy vid sidan av banan: var kameran står och vart den tittar. */
@@ -37,7 +38,8 @@ export function createChaseCamera(): ChaseCamera {
     camera.fov += (fov - camera.fov) * (snap ? 1 : 1 - Math.exp(-4 * dt))
     // Under körning lyfts bilden utan att perspektivet ändras; i menyn och nedräkningen inte.
     lift += ((pose === CHASE_POSE && !document.body.classList.contains('touch') ? DASHBOARD.liftView : 0) - lift) * (snap ? 1 : 1 - Math.exp(-4 * dt))
-    camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * lift, innerWidth, innerHeight)
+    const [width, height] = viewSize()
+    camera.setViewOffset(width, height, 0, height * lift, width, height)
     // Följ bara bilens kurs i planet, så att kameran inte rullar med i hopp.
     forward.set(0, 0, 1).applyQuaternion(car.quaternion).setY(0)
     // Vid sidan av vrids kursen inte, annars snurrar bilden med bilen i en loop.

@@ -757,8 +757,7 @@ body {
 }
 
 /* Mobil: se touch.ts. */
-#touch,
-#rotate {
+#touch {
   display: none;
 }
 
@@ -857,61 +856,69 @@ body.touch #sound-hint {
   display: none;
 }
 
-@media (orientation: portrait) {
-  body.touch #rotate {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    display: block;
-    padding: 14px;
-    background: #ffd60a;
-    color: #10141c;
-    text-shadow: none;
-    text-align: center;
-    font-weight: 800;
-  }
+/* Liggande telefon: två spalter, så att allt syns utan att rulla. */
+body.touch.short #menu:not([hidden]) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: start;
+  gap: 6px;
+  width: min(620px, 94%);
+  max-height: 96%;
+  padding: 10px 14px;
+  box-sizing: border-box;
+  font-size: 13px;
 }
 
-/* Liggande telefon: två spalter, så att allt syns utan att rulla. */
-@media (orientation: landscape) and (max-height: 500px) {
-  body.touch #menu {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-content: start;
-    gap: 6px;
-    width: min(620px, 94vw);
-    max-height: 96vh;
-    padding: 10px 14px;
-    box-sizing: border-box;
-    font-size: 13px;
-  }
+body.touch.short #menu h1,
+body.touch.short #menu-kind {
+  display: none;
+}
 
-  body.touch #menu h1,
-  body.touch #menu-kind {
-    display: none;
-  }
+body.touch.short #menu-tracks,
+body.touch.short #menu-credit,
+body.touch.short #menu-best,
+body.touch.short #menu-medals {
+  grid-column: 1 / -1;
+}
 
-  body.touch #menu-tracks,
-  body.touch #menu-credit,
-  body.touch #menu-best,
-  body.touch #menu-medals {
-    grid-column: 1 / -1;
-  }
+body.touch.short #menu-medals {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
 
-  body.touch #menu-medals {
-    display: flex;
-    justify-content: center;
-    gap: 14px;
-  }
+body.touch.short #menu button {
+  padding: 7px 8px;
+  font-size: 14px;
+  min-height: 40px;
+}
 
-  body.touch #menu button {
-    padding: 7px 8px;
-    font-size: 14px;
-    min-height: 40px;
-  }
+body.touch.short #menu button[hidden] {
+  display: none;
+}
 
-  body.touch #menu button[hidden] {
-    display: none;
-  }
+/* Telefonen på högkant: hela sidan vrids, så att spelet ligger ner ändå. --w och --h är spelets mått. */
+html:has(body.touch) {
+  background: #0b1220;
+  overflow: hidden;
+}
+
+body.turned {
+  position: fixed;
+  top: 0;
+  left: var(--h);
+  width: var(--w);
+  height: var(--h);
+  transform-origin: 0 0;
+  transform: rotate(90deg);
+}
+
+body.turned.turned-left {
+  top: var(--w);
+  left: 0;
+  transform: rotate(-90deg);
+}
+
+body.touch #menu {
+  max-height: 96%;
 }

@@ -1,16 +1,18 @@
 // Mobilstyrning: luta telefonen för att svänga, gasen går av sig själv, vänster halva av
 // skärmen bromsar och höger halva ger handbroms.
 import type { CarInput } from './car.ts'
-import { TILT_LEVELS, tiltSteer } from './tilt.ts'
+import { sideUp, TILT_LEVELS, tiltSteer } from './tilt.ts'
+import { viewSize } from './viewport.ts'
 
 /** Pekskärm som huvudsaklig pekare. ?touch i adressen tvingar fram mobilläget vid provning. */
 export const isTouchDevice = (): boolean =>
   new URLSearchParams(location.search).has('touch') || matchMedia('(pointer: coarse)').matches
 
 export interface TouchActions {
-  menuOpen(): boolean
   toggleMenu(): void
   restart(): void
+  /** Spelets yta har bytt storlek. */
+  resized(): void
 }
 
 export interface Touch {
@@ -40,10 +42,32 @@ export function createTouch(actions: TouchActions): Touch {
   })
   showLevel()
 
+  // Vrider inte telefonen skärmen själv, t.ex. med rotationslås, vrids spelet i stället.
+  let side: 90 | 270 = 90
+  const orient = (): void => {
+    const turned = innerHeight > innerWidth
+    const { classList, style } = document.body
+    classList.toggle('turned', turned)
+    classList.toggle('turned-left', turned && side === 270)
+    const [width, height] = viewSize()
+    style.setProperty('--w', `${width}px`)
+    style.setProperty('--h', `${height}px`)
+    classList.toggle('short', height <= 500)
+    actions.resized()
+  }
+  addEventListener('resize', orient)
+  orient()
+
   let tilt: { beta: number; gamma: number } | null = null
   addEventListener('deviceorientation', (e) => {
-    if (e.beta !== null && e.gamma !== null) tilt = { beta: e.beta, gamma: e.gamma }
+    if (e.beta === null || e.gamma === null) return
+    tilt = { beta: e.beta, gamma: e.gamma }
     element('tilt-hint').hidden = true
+    const up = sideUp(e.beta, e.gamma)
+    if (up && up !== side && document.body.classList.contains('turned')) {
+      side = up
+      orient()
+    }
   })
 
   const held = { brake: false, slide: false }
@@ -89,15 +113,11 @@ export function createTouch(actions: TouchActions): Touch {
   element('splash').addEventListener('click', prepare)
   element('menu-start').addEventListener('click', prepare)
 
-  const upright = matchMedia('(orientation: portrait)')
-
   return {
     drive(input, racing) {
-      // Håller man telefonen på högkant pausas loppet, annars kör bilen vidare av sig själv.
-      if (upright.matches && racing && !actions.menuOpen()) actions.toggleMenu()
       const pad = navigator.getGamepads().some((p) => p !== null)
       const brake = held.brake ? 1 : input.brake
-      const angle = window.screen.orientation?.angle ?? 0
+      const angle = document.body.classList.contains('turned') ? side : (window.screen.orientation?.angle ?? 0)
       return {
         throttle: !pad && racing && !brake ? 1 : input.throttle,
         brake,

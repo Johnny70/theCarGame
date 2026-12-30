@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { tiltSteer } from '../src/tilt.ts'
+import { sideUp, tiltSteer } from '../src/tilt.ts'
 
 // Telefonen i liggande läge och rest mot spelaren. Medurs vridning = svänga höger.
 function held(screenAngle: 90 | 270, clockwise: number, back = 30): number {
@@ -26,4 +26,10 @@ for (const screenAngle of [90, 270] as const) {
 
 test('nästan plant liggande telefon styr inte', () => {
   assert.equal(held(90, 30, 85), 0)
+})
+
+test('lagd på sidan syns vilken kant som är uppåt', () => {
+  assert.equal(sideUp(0, -60), 90)
+  assert.equal(sideUp(0, 60), 270)
+  assert.equal(sideUp(70, 0), null)
 })
