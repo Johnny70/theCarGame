@@ -70,7 +70,7 @@ export const ROAR_ENGINES = [
 
 // Simulerade motorer (tools/engine-audio). redlineRpm är så högt de låter vid spelets varvtal 1.
 export const ENGINE_SOUNDS = [
-  { id: 'v10', volume: 1, idleRpm: 898, redlineRpm: 8700, points: rpmSteps(1500, 8500, 1000) },
+  { id: 'v8', volume: 1, idleRpm: 696, redlineRpm: 6500, points: rpmSteps(1500, 6500, 1000) },
 ] as const
 
 export type EngineId = (typeof ROAR_ENGINES)[number]['id'] | (typeof ENGINE_SOUNDS)[number]['id']
@@ -154,6 +154,16 @@ export const LOOP = {
   catchHeight: 2,
   clearance: 55, // meter runt loopen utan kulisser, så att kameran ser den
   camera: { side: 38, height: 16, back: 8 },
+}
+
+// Slitaget på bilarnas lack. Styrkorna är 0–1; 0 ger blank och ny bil.
+export const WEAR = {
+  scratch: 0.45,
+  grime: 0.5,
+  scratches: 700,
+  size: 512, // mönstrets upplösning
+  tile: 0.7, // modellmått som mönstret täcker
+  dirtHeight: 0.16, // under denna höjd på bilen samlas vägsmuts
 }
 
 export const TYRES = {

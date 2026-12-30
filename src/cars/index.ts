@@ -99,7 +99,7 @@ export const CARS: CarModel[] = [
   {
     id: 'supersport',
     name: 'Supersport',
-    engine: 'v10',
+    engine: 'v8',
     build: createSupersport,
     decals: [
       { target: 'wing', position: [0, 0.354, -0.636], rotation: [UP, 0, Math.PI], size: [0.46, 0.115], text: SPONSOR },

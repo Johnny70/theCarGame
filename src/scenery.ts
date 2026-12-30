@@ -4,6 +4,8 @@ import { ROAD_SCALE } from './config.ts'
 import { planDecor } from './decorPlan.ts'
 import { centered, loadModel } from './models.ts'
 import { GROUND_HALF, LOOP } from './config.ts'
+import { createLandmarkView } from './landmarkView.ts'
+import { distanceTo, planLandmarks } from './landmarks.ts'
 import { createLoopView } from './loopView.ts'
 import { createRampColliders } from './rampColliders.ts'
 import { createRoadRibbon } from './roadRibbon.ts'
@@ -47,10 +49,12 @@ export async function createScenery(scene: THREE.Object3D, world: RAPIER.World, 
   world.createCollider(RAPIER.ColliderDesc.cuboid(GROUND_HALF, 1, GROUND_HALF).setTranslation(0, -1.07, 0))
   createRampColliders(world, layout)
 
+  const city = layout.def.landscape === 'monaco'
   const ground = new THREE.Mesh(
     // Uppdelat i rutor: med två jättetrianglar blir djupet så grovt att gräset flimrar genom asfalten.
     new THREE.PlaneGeometry(2 * GROUND_HALF, 2 * GROUND_HALF, GROUND_TILES, GROUND_TILES),
-    new THREE.MeshStandardMaterial({ color: 0x6fbf73, name: 'grass' }),
+    // Monaco är stad: stenlagt i stället för gräs.
+    new THREE.MeshStandardMaterial(city ? { color: 0xaaa499 } : { color: 0x6fbf73, name: 'grass' }),
   )
   ground.rotation.x = -Math.PI / 2
   ground.position.y = GROUND_Y
@@ -101,7 +105,13 @@ export async function createScenery(scene: THREE.Object3D, world: RAPIER.World, 
   // Runt loopen hålls fritt, så att kameran ser hela varvet.
   const open = (x: number, z: number): boolean => !layout.loop || Math.hypot(x - layout.loop.x, z - layout.loop.z) > LOOP.clearance
   if (layout.loop) scene.add(createLoopView(layout.loop))
-  const decor = planDecor(layout).filter((d) => open(d.x, d.z))
+  const landmarks = planLandmarks(layout)
+  scene.add(await createLandmarkView(landmarks, GROUND_Y))
+  // Läktarna står alltid kvar; tält, skyltar och träd får inte hamna inne i ett hus.
+  const free = (x: number, z: number, radius: number): boolean => landmarks.every((p) => distanceTo(p, x, z) > radius)
+  const decor = planDecor(layout).filter(
+    (d) => open(d.x, d.z) && (d.model.startsWith('grandStand') || (!city && free(d.x, d.z, d.radius))),
+  )
   const names = [...new Set(decor.map((d) => d.model))]
   const props = new Map(await Promise.all(names.map(async (n) => [n, centered(await loadModel(n))] as const)))
   for (const d of decor) place(props.get(d.model)!, d.x, GROUND_Y, d.z, d.scale, d.turn)
@@ -115,9 +125,9 @@ export async function createScenery(scene: THREE.Object3D, world: RAPIER.World, 
       const reach = side * (BARRIER_OFFSET + TREE_MARGIN)
       const x = p.x + p.dz * reach
       const z = p.z - p.dx * reach
-      const free = layout.path.every((other) => Math.hypot(other.x - x, other.z - z) > BARRIER_OFFSET + 6)
+      const vacant = layout.path.every((other) => Math.hypot(other.x - x, other.z - z) > BARRIER_OFFSET + 6)
       const clear = decor.every((d) => Math.hypot(d.x - x, d.z - z) > d.radius + 2)
-      if (free && clear && open(x, z)) place(tree, x, GROUND_Y, z, TREE_SCALE)
+      if (!city && clear && vacant && open(x, z) && free(x, z, 3)) place(tree, x, GROUND_Y, z, TREE_SCALE)
     }
   }
 }

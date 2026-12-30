@@ -1,5 +1,5 @@
 // Hämtar det som behövs vid start, så att webbläsaren redan har filerna när spelet ber om dem.
-// Musiken strömmas och V10-ljudet hämtas först när bilen väljs. Storleken styr bara förloppsindikatorn.
+// Musiken strömmas och V8-ljudet hämtas först när bilen väljs. Storleken styr bara förloppsindikatorn.
 
 /** Sökväg under public och storlek i kB. */
 export const PRELOAD: readonly (readonly [string, number])[] = [
@@ -8,6 +8,17 @@ export const PRELOAD: readonly (readonly [string, number])[] = [
   ['textures/asphalt-normal.jpg', 2011],
   ['textures/asphalt-roughness.jpg', 839],
   ['textures/treeCrown.jpg', 106],
+  ['textures/facade-cottage.jpg', 44],
+  ['textures/facade-upper.jpg', 79],
+  ['textures/facade-ground.jpg', 64],
+  ['textures/roof-tiles.jpg', 63],
+  ['textures/roof-tiles-normal.jpg', 88],
+  ['textures/castle-stone.jpg', 78],
+  ['textures/castle-stone-normal.jpg', 113],
+  ['textures/hangar-metal.jpg', 21],
+  ['textures/hangar-metal-normal.jpg', 31],
+  ['textures/concrete.jpg', 28],
+  ['textures/concrete-normal.jpg', 46],
   ['textures/sky-day.jpg', 381],
   ['textures/sky-sunset.jpg', 241],
   ['textures/sky-clear.jpg', 175],

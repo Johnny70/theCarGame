@@ -64,6 +64,8 @@ export function createMenu(initial: TrackDef, actions: MenuActions): Menu {
   onClick('menu-track', () => step(1))
   function showTrack(): void {
     selector.textContent = track.name
+    // Påhittade banor får en egen färg; de riktiga har en sträckning från kartan.
+    selector.classList.toggle('made-up', !track.route)
     element('menu-kind').textContent =
       track.laps === null ? 'Sträcka, start till mål' : track.laps === 1 ? 'Varvbana, 1 varv' : `Varvbana, ${track.laps} varv`
     element('menu-credit').hidden = !track.route

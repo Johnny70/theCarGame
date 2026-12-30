@@ -420,6 +420,10 @@ body {
   font-weight: 800;
 }
 
+#menu #menu-track.made-up {
+  background: #ff8ad8;
+}
+
 #gauges {
   display: grid;
   grid-template-columns: 1fr 1fr;

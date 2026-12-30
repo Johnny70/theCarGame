@@ -17,12 +17,12 @@ cmake -S "$HERE" -B "$WORK/build" -DES_TREE="$WORK/tree" -DES_SHIM="$WORK/shim" 
 cmake --build "$WORK/build" -j "$(nproc)" >"$WORK/build.log" 2>&1 || { tail -20 "$WORK/build.log"; exit 1; }
 
 export ES_GAIN=0.0006 # fast förstärkning, så att skillnaden med och utan gas bevaras
-for engine in v10; do
+for engine in v8; do
     out="$WORK/out/$engine"
     mkdir -p "$out"
     cp "$HERE/$engine.mr" "$WORK/src/assets/headless_$engine.mr"
     (cd "$WORK/src" && "$WORK/build/es-render" "assets/headless_$engine.mr" "$out/idle.wav" idle 10 4 >"$out/idle.log" 2>&1)
-    for rpm in 1500 2500 3500 4500 5500 6500 7500 8500; do
+    for rpm in 1500 2500 3500 4500 5500 6500; do
         (cd "$WORK/src" && "$WORK/build/es-render" "assets/headless_$engine.mr" "$out/on-$rpm.wav" hold "$rpm" 1 3 3 >/dev/null 2>&1)
         (cd "$WORK/src" && "$WORK/build/es-render" "assets/headless_$engine.mr" "$out/off-$rpm.wav" hold "$rpm" 0 3 3 >/dev/null 2>&1)
     done

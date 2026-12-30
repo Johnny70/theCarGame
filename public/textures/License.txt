@@ -2,3 +2,6 @@ sky-day.jpg: kloofendal_48d_partly_cloudy_puresky från Poly Haven, https://poly
 sky-sunset.jpg: belfast_sunset_puresky från Poly Haven, https://polyhaven.com/a/belfast_sunset_puresky (CC0).
 sky-clear.jpg: kloofendal_43d_clear_puresky från Poly Haven, https://polyhaven.com/a/kloofendal_43d_clear_puresky (CC0).
 asphalt-color.jpg, asphalt-normal.jpg, asphalt-roughness.jpg: Asphalt031 från ambientCG, https://ambientcg.com/view?id=Asphalt031 (CC0).
+facade-upper.jpg, facade-ground.jpg: egna fasader bakade av painted_plaster_wall, wood_shutter och rough_pine_door från Poly Haven, https://polyhaven.com (CC0).
+roof-tiles, castle-stone, hangar-metal, concrete (.jpg och -normal.jpg): clay_roof_tiles_02, castle_wall_slates, box_profile_metal_sheet och concrete_wall_005 från Poly Haven (CC0).
+facade-cottage.jpg: egen stugvägg bakad av wood_shutter från Poly Haven (CC0).

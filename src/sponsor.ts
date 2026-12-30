@@ -1,5 +1,6 @@
 // Reklam på bilen. Lägg en egen bild i public/textures/sponsor.png (helst 4:1, t.ex. 1024×256).
 import * as THREE from 'three'
+import { weather } from './carWear.ts'
 import { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js'
 
 const WIDTH = 1024 // upplösning, så att även små texter blir skarpa
@@ -73,6 +74,7 @@ export function addSponsorDecals(car: THREE.Object3D, decals: Decal[]): void {
         polygonOffset: true, // så att dekalen inte flimrar mot lacken
         polygonOffsetFactor: -4,
       })
+      weather(material as THREE.MeshPhysicalMaterial) // reklamen är lika sliten som lacken
       materials.set(key, material)
     }
     return material

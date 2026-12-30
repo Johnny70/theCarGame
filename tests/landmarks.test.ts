@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { CLEAR_HEIGHT, distanceTo, planLandmarks } from '../src/landmarks.ts'
+import { BARRIER_OFFSET, buildTrack } from '../src/trackBuilder.ts'
+import { TRACKS } from '../src/tracks.ts'
+
+for (const def of TRACKS.filter((t) => t.landscape)) {
+  test(`${def.name}: landmärken finns och inget av dem står på banan`, () => {
+    const layout = buildTrack(def)
+    const parts = planLandmarks(layout)
+    assert.ok(parts.length > 20, `${parts.length} delar`)
+    for (const part of parts) {
+      if (part.y >= CLEAR_HEIGHT) continue
+      const nearest = Math.min(...layout.path.map((p) => distanceTo(part, p.x, p.z)))
+      assert.ok(nearest > BARRIER_OFFSET, `del vid ${part.x.toFixed(0)}, ${part.z.toFixed(0)}: ${nearest.toFixed(1)} m`)
+    }
+  })
+}
+
+test('Monzas doserade kurva får plats', () => {
+  const parts = planLandmarks(buildTrack(TRACKS.find((t) => t.landscape === 'monza')!))
+  assert.equal(parts.filter((p) => p.tilt > 0).length, 24)
+})
+
+test('påhittade banor får inga landmärken', () => {
+  assert.equal(planLandmarks(buildTrack(TRACKS[0])).length, 0)
+})

@@ -1421,5 +1421,101 @@
     ],
     "outcome": "npm test 132/132 och bygget gick igenom före incheckning. Publiceringen kontrolleras efter push.",
     "note": "Retro Grand Prix at Anderstorp.png i rotmappen lämnades utanför."
+  },
+  {
+    "ts": "2026-12-30T15:33:34.933Z",
+    "task": "Subtilt slitage på bilarnas lack: repor, smuts och vägsmuts längst ner",
+    "files": [
+      "src/carWear.ts",
+      "src/carPaint.ts",
+      "src/sponsor.ts",
+      "src/config.ts",
+      "tests/carWear.test.ts",
+      "docs/devlog.json"
+    ],
+    "outcome": "npm test 133/133 och bygget gick igenom. Tyrrellen sedd på skärmbild utan shaderfel.",
+    "note": "Övriga bilar inte sedda. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-30T15:45:11.388Z",
+    "task": "Supersporten får eget V8-ljud (GM LS) i stället för V10",
+    "files": [
+      "public/audio/engine/v8",
+      "public/audio/engine/v10",
+      "tools/engine-audio/v8.mr",
+      "tools/engine-audio/build.sh",
+      "tools/engine-audio/README.md",
+      "src/config.ts",
+      "src/cars/index.ts",
+      "src/preload.ts",
+      "docs/devlog.json"
+    ],
+    "outcome": "Renderat med Engine Simulator. npm test 133/133 och bygget gick igenom, filerna hämtas i Chrome.",
+    "note": "Inte avlyssnat. Byggpaketen hämtades till en tillfällig mapp utan installation. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-30T16:19:42.266Z",
+    "task": "Enkla byggnader och terräng på de klassiska banorna",
+    "files": [
+      "src/landmarks.ts",
+      "src/landmarkView.ts",
+      "src/scenery.ts",
+      "src/tracks.ts",
+      "tests/landmarks.test.ts",
+      "docs/devlog.json"
+    ],
+    "outcome": "Monaco har tunnel, kasino, hamn och stadshus; Monza doserad kurva, depåhus och park; Nürburgring borgar och skog; Anderstorp flygbana, hangarer och torn. npm test (139) och bygge går igenom.",
+    "note": "Sedda med fri kamera, inte körda förbi. Bildfrekvensen inte mätt. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-30T16:32:21.522Z",
+    "task": "Fototexturer på byggnader, träd och kullar",
+    "files": [
+      "src/landmarks.ts",
+      "src/landmarkView.ts",
+      "src/scenery.ts",
+      "src/preload.ts",
+      "public/textures",
+      "docs/devlog.json"
+    ],
+    "outcome": "Fönsterputs, takpannor, sten, plåt, betong (ambientCG, CC0) och lövtexturen på landmärkena, cirka 130 kB. npm test (139) och bygge går igenom.",
+    "note": "60 bilder/s vid start på de fyra klassiska banorna i headless Chrome. Inte mätt under körning. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-30T16:46:51.815Z",
+    "task": "Mer realistiska texturer på landmärkena",
+    "files": [
+      "src/landmarks.ts",
+      "src/landmarkView.ts",
+      "src/preload.ts",
+      "public/textures",
+      "docs/devlog.json"
+    ],
+    "outcome": "Fasader med fönsterluckor, balkonger, butiker och portar bakade av Poly Haven-foton; tak, sten, plåt och betong med relief. npm test (139) och bygge går igenom.",
+    "note": "60 bilder/s vid start på de klassiska banorna. Inte mätt under körning. Hangarens plåt ger svag struktur på håll. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-30T16:54:06.643Z",
+    "task": "Fler byggnader på Anderstorp",
+    "files": [
+      "src/landmarks.ts",
+      "src/landmarkView.ts",
+      "src/preload.ts",
+      "public/textures",
+      "docs/devlog.json"
+    ],
+    "outcome": "Röda stugor, depå med flaggor vid starten, välvda hangarer och texturerat torn. npm test (139) och bygge går igenom.",
+    "note": "Sedda med fri kamera. Bildfrekvensen inte mätt om efter ändringen. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-30T16:59:15.524Z",
+    "task": "Egen färg på påhittade banor i banvalet",
+    "files": [
+      "src/menu.ts",
+      "src/style.css",
+      "docs/devlog.json"
+    ],
+    "outcome": "Rosa i stället för blå. npm test och bygge går igenom.",
+    "note": "Inte sedd på skärm. Inte incheckad."
   }
 ]

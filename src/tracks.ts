@@ -1,3 +1,4 @@
+import type { Landscape } from './landmarks.ts'
 import { ANDERSTORP } from './anderstorp.ts'
 import { MONACO } from './monaco.ts'
 import { MONZA } from './monza.ts'
@@ -17,6 +18,7 @@ export interface TrackDef {
   checkpointSpacing?: number // meter mellan mellantiderna
   stands?: number // antal läktare; utelämnat ger en vid varje raka
   loopAt?: number // meter längs banan där en loop står, på en raka
+  landscape?: Landscape // byggnader och terräng som hör till den riktiga banan
   sky: keyof typeof SKIES
   medals: { gold: number; silver: number; bronze: number } // sekunder
 }
@@ -59,6 +61,7 @@ export const TRACKS: readonly TrackDef[] = [
   },
   {
     id: 'anderstorp1',
+    landscape: 'anderstorp',
     name: 'Anderstorp',
     sky: 'day',
     laps: 1,
@@ -70,6 +73,7 @@ export const TRACKS: readonly TrackDef[] = [
   },
   {
     id: 'monza1',
+    landscape: 'monza',
     name: 'Monza',
     sky: 'sunset',
     laps: 1,
@@ -81,6 +85,7 @@ export const TRACKS: readonly TrackDef[] = [
   },
   {
     id: 'nurburgring1',
+    landscape: 'nurburgring',
     name: 'Nürburgring',
     sky: 'day',
     laps: 1,
@@ -92,6 +97,7 @@ export const TRACKS: readonly TrackDef[] = [
   },
   {
     id: 'monaco1',
+    landscape: 'monaco',
     name: 'Monaco',
     sky: 'clear',
     laps: 1,
