@@ -1936,5 +1936,15 @@
     ],
     "outcome": "Skärmbilder och mätning: alla hjul på alla bilar inom 0,1 cm från vägen; se testkörningen för sviten",
     "note": "Orsak: vid sidladdning anropades aldrig placeAtStart och menyn kör ingen fysik. Tidigare rättningar gällde bara loppets start och var inte kontrollerade på skärmen."
+  },
+  {
+    "ts": "2026-12-31T17:35:34+01:00",
+    "task": "Incheckning och publicering",
+    "files": [
+      ".gitignore",
+      "docs/devlog.json"
+    ],
+    "outcome": "177/177 tester, build ok, publicerat via GitHub Pages; topplistan visar rader på den publicerade sidan",
+    "note": "supabase/.temp följde med i första incheckningen (projekt-id och namn, inga nycklar); borttagen ur repot men finns kvar i historiken."
   }
 ]
