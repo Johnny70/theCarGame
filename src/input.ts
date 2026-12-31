@@ -10,6 +10,8 @@ const BINDINGS = {
   handbrake: ['Space'],
 }
 
+const ARROWS: Partial<Record<string, Direction>> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }
+
 interface Actions {
   /** Sant medan startskärmen visas. */
   splashVisible(): boolean
@@ -44,9 +46,8 @@ export function createInput(actions: Actions): () => CarInput {
     if (e.code === 'KeyV' && !e.repeat && !actions.isMenuOpen()) actions.watchReplay()
     if (e.code === 'KeyM' && !e.repeat) actions.toggleSound()
     if (e.code === 'Escape' && !e.repeat) actions.toggleMenu()
-    if ((e.code === 'ArrowLeft' || e.code === 'ArrowRight') && !e.repeat && actions.isMenuOpen() && !actions.splashVisible()) {
-      actions.menuMove(e.code === 'ArrowLeft' ? 'left' : 'right')
-    }
+    const arrow = ARROWS[e.code]
+    if (arrow && !e.repeat && actions.isMenuOpen() && !actions.splashVisible()) actions.menuMove(arrow)
     if (e.code === 'KeyT' && !e.repeat) actions.toggleLab()
     if (e.code === 'KeyB' && !e.repeat) actions.compareLab()
     pressed.add(e.code)

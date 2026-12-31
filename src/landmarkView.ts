@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Finish, Part } from './landmarks.ts'
 
 // Fotot och hur många meter en platta täcker, i sidled och på höjden.
-const FINISHES: Record<Finish, { photo: string; meters: [number, number]; brightness: number; relief?: boolean }> = {
+const FINISHES: Record<Finish, { photo: string; meters: [number, number]; brightness: number; relief?: boolean; normal?: string }> = {
   cottage: { photo: 'facade-cottage', meters: [5, 3.5], brightness: 1.1 },
   ground: { photo: 'facade-ground', meters: [7, 3.5], brightness: 1.1 }, // butik och port
   wall: { photo: 'facade-upper', meters: [7, 3.5], brightness: 1.1 }, // fönster och balkongdörr
@@ -13,6 +13,10 @@ const FINISHES: Record<Finish, { photo: string; meters: [number, number]; bright
   stone: { photo: 'castle-stone', meters: [6, 6], brightness: 1.1, relief: true },
   metal: { photo: 'hangar-metal', meters: [4, 4], brightness: 1, relief: true },
   concrete: { photo: 'concrete', meters: [6, 6], brightness: 1, relief: true },
+  limestone: { photo: 'limestone', meters: [6, 6], brightness: 1.05, relief: true, normal: 'castle-stone' },
+  boatHull: { photo: 'boat-hull', meters: [3, 1.6], brightness: 1 },
+  boatCabin: { photo: 'boat-cabin', meters: [2.5, 1.4], brightness: 1 },
+  boatDeck: { photo: 'boat-deck', meters: [1.5, 1.5], brightness: 1 },
   leaves: { photo: 'treeCrown', meters: [5, 5], brightness: 1.5 }, // fotot är mörkare än resten
 }
 
@@ -69,7 +73,7 @@ export async function createLandmarkView(parts: readonly Part[], ground: number)
   const photos = new Map(await Promise.all(used.map(async (f) => [f, await loadPhoto(FINISHES[f].photo)] as const)))
   const reliefs = new Map(
     await Promise.all(
-      used.filter((f) => FINISHES[f].relief).map(async (f) => [f, await loadPhoto(`${FINISHES[f].photo}-normal`, false)] as const),
+      used.filter((f) => FINISHES[f].relief).map(async (f) => [f, await loadPhoto(`${FINISHES[f].normal ?? FINISHES[f].photo}-normal`, false)] as const),
     ),
   )
   const batches = new Map<string, { color: number; finish?: Finish; geometries: THREE.BufferGeometry[] }>()

@@ -1,5 +1,6 @@
 // Inställningarna som går att labba med, och hur de läses, ändras och sparas.
 // Värdena skrivs direkt i config-objekten, som spelet läser varje bildruta.
+import type { DriftStyle } from '../car.ts'
 import { ARCADE, AUTO_DRIFT, CAR, DRIFT, DRIFT_ASSIST, DRIFT_BOOST, ENGINE, GAMEPAD, KART, SPEED_FEEL, TAP_DRIFT } from '../config.ts'
 
 export interface Param {
@@ -187,3 +188,16 @@ export function describe(values: Values): string {
   const lines = Object.entries(values).map(([id, value]) => `${id} = ${value} (var ${DEFAULTS[id]})`)
   return lines.length ? lines.join('\n') : 'Inga ändringar mot standard'
 }
+
+// Grupper som bara används av vissa körsätt (se car.ts). Övriga påverkar alla.
+const ONLY_FOR: Record<string, readonly DriftStyle[]> = {
+  ARCADE: ['arcade'],
+  AUTO_DRIFT: ['auto'],
+  TAP_DRIFT: ['auto', 'classic'],
+  KART: ['kart'],
+  DRIFT_BOOST: ['classic'],
+}
+
+/** Sant om något av de ändrade värdena gör skillnad för körsättet. */
+export const affects = (values: Values, style: DriftStyle): boolean =>
+  Object.keys(values).some((id) => ONLY_FOR[id.split('.')[0]]?.includes(style) ?? true)

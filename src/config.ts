@@ -124,8 +124,7 @@ export const RACE = {
   countdownSeconds: 3, // snabb omstart med R
   introCountdownSeconds: 5, // start från menyn, medan kameran snurrar runt bilen
   startSetback: 4, // meter bakom startlinjen
-  dropHeight: 6, // meter; så högt hänger bilen före start
-  dropDoneBefore: 1, // sekunder före "kör" då den står på marken
+  startHeight: 0.015, // bilens viloläge på fjädrarna, så att den inte faller vid start
 }
 
 
@@ -383,4 +382,10 @@ export const DRIFT_BOOST = {
 export const RIDE = {
   maxWheelRise: 0.006, // så långt får ett hjul gå upp i karossen, i modellens mått
   lean: 0.08, // andel av fysikens krängning som ritas; hela ger upp till 47° och hjul under vägen
+}
+
+// Den gemensamma topplistan (Supabase). Båda värdena är publika; tomt stänger av listan.
+export const LEADERBOARD = {
+  url: 'https://nkeuxgxgimcuxlqitmib.supabase.co',
+  key: 'sb_publishable_dcNLF_HydCeqcnF-9aUs5A_LfDA1ZhR', // "Publishable key", aldrig den hemliga
 }

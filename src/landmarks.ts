@@ -7,6 +7,7 @@ import { VISBY_CATHEDRAL, VISBY_RUINS, VISBY_TOWERS, VISBY_WALL, VISBY_WEST } fr
 export type Landscape = 'monaco' | 'monza' | 'nurburgring' | 'anderstorp' | 'visby'
 
 export type Finish = 'cottage' | 'ground' | 'wall' | 'roof' | 'stone' | 'metal' | 'concrete' | 'leaves'
+  | 'limestone' | 'boatHull' | 'boatCabin' | 'boatDeck'
 
 export interface Part {
   finish?: Finish // fototextur; utan den ritas delen enfärgad. Färgen tonar fotot
@@ -86,6 +87,18 @@ function yacht(length: number): Part[] {
     part({ y: 0.1, w: length * 0.28, h: 1.6, d: length, color: 0xffffff }),
     part({ y: 1.7, z: -length * 0.08, w: length * 0.2, h: 1.4, d: length * 0.45, color: 0xdfe7ee }),
     part({ shape: 'cylinder', y: 3.1, w: 0.25, h: length * 0.5, d: 0.25, color: 0x6b7280 }),
+  ]
+}
+
+/** Småbåt med målat skrov, ruff med fönster, trädäck och mast. */
+function boat(length: number): Part[] {
+  const width = length * 0.28
+  return [
+    part({ y: 0.1, w: width, h: 1.6, d: length, color: 0xffffff, finish: 'boatHull' }),
+    part({ y: 1.7, w: width + 0.05, h: 0.06, d: length + 0.05, color: 0xffffff, finish: 'boatDeck' }),
+    part({ y: 1.76, z: -length * 0.08, w: width * 0.7, h: 1.4, d: length * 0.45, color: 0xffffff, finish: 'boatCabin' }),
+    part({ y: 3.16, z: -length * 0.08, w: width * 0.75, h: 0.12, d: length * 0.47, color: 0xf0f0ec }),
+    part({ shape: 'cylinder', y: 3.16, w: 0.25, h: length * 0.5, d: 0.25, color: 0x6b7280 }),
   ]
 }
 
@@ -182,7 +195,10 @@ function createSite(layout: Layout): Site {
     random: () => (seed = (seed * 48271) % 2147483647) / 2147483647,
     stand(model, x, z, turn = 0, radius = 0) {
       const world = z + path[0].z // banan börjar en bit bakom origo
-      parts.push(...put(model, x, world, turn).filter((p) => !onRoad([p], path)))
+      const placed = put(model, x, world, turn)
+      // Första delen är grunden; hamnar den på vägen skulle resten bli svävande.
+      if (onRoad([placed[0]], path)) return
+      parts.push(...placed.filter((p) => !onRoad([p], path)))
       if (radius > 0) taken.push({ x, z: world, r: radius })
     },
     /** Ställer modellen `out` meter vid sidan av banan vid sträckan `at`, längre ut om det behövs. */
@@ -304,20 +320,30 @@ function rampart(site: Site, [ax, az]: readonly [number, number], [bx, bz]: read
   const length = run / count
   const turn = Math.atan2(az - bz, bx - ax)
   const teeth = Array.from({ length: Math.floor(length / 2.6) }, (_, i) =>
-    part({ x: -length / 2 + 1.3 + i * 2.6, y: WALL_HEIGHT, w: 1.3, h: 1.1, d: 2.2, color: LIMESTONE, finish: 'stone' }),
+    part({ x: -length / 2 + 1.3 + i * 2.6, y: WALL_HEIGHT, w: 1.3, h: 1.1, d: 2.2, color: LIMESTONE, finish: 'limestone' }),
   )
-  const piece = [part({ w: length + 0.3, h: WALL_HEIGHT, d: 2.2, color: LIMESTONE, finish: 'stone' }), ...teeth]
+  const piece = [part({ w: length + 0.3, h: WALL_HEIGHT, d: 2.2, color: LIMESTONE, finish: 'limestone' }), ...teeth]
   for (let i = 0; i < count; i++) {
     const t = (i + 0.5) / count
     site.stand(piece, ax + (bx - ax) * t, az + (bz - az) * t, turn)
   }
 }
 
-function wallTower(height: number): Part[] {
+/** Det enda av murtornen som har kvar sitt tegeltak. */
+const ROOFED_TOWER: readonly [number, number] = [23.4, 76.3]
+
+function wallTower(height: number, roofed: boolean): Part[] {
+  const stone = { color: LIMESTONE, finish: 'limestone' } as const
+  // Utan tak syns bara det ojämna murkrönet runt om.
+  const crown = [-3.75, 0, 3.75].flatMap((at, i) => [
+    part({ ...stone, x: at, z: -4, y: height, w: 1.5, h: 1.2 + (i % 2), d: 1 }),
+    part({ ...stone, x: at, z: 4, y: height, w: 1.5, h: 2 - (i % 2), d: 1 }),
+    ...(at === 0 ? [-4, 4].map((x) => part({ ...stone, x, y: height, w: 1, h: 1.6, d: 1.5 })) : []),
+  ])
   return [
-    part({ w: 9, h: height, d: 9, color: LIMESTONE, finish: 'stone' }),
+    part({ ...stone, w: 9, h: height, d: 9 }),
     ...[-2.6, 2.6].map((x) => part({ x, y: height - 4, z: 4.55, w: 1.2, h: 2, d: 0.1, color: 0x2b2a28 })),
-    part({ shape: 'gable', y: height, w: 10, h: 4, d: 10, color: ROOF, finish: 'roof' }),
+    ...(roofed ? [part({ shape: 'gable', y: height, w: 10, h: 4, d: 10, color: ROOF, finish: 'roof' })] : crown),
   ]
 }
 
@@ -325,12 +351,12 @@ function wallTower(height: number): Part[] {
 function cathedral(): Part[] {
   const black = 0x26262a
   const spire = (x: number, z: number, width: number, height: number): Part[] => [
-    part({ x, z, w: width, h: height, d: width, color: LIMESTONE, finish: 'stone' }),
+    part({ x, z, w: width, h: height, d: width, color: LIMESTONE, finish: 'limestone' }),
     part({ shape: 'dome', x, z, y: height, w: width * 1.15, h: width * 0.7, d: width * 1.15, color: black }),
     part({ shape: 'cone', x, z, y: height + width * 0.6, w: width * 0.55, h: width * 1.1, d: width * 0.55, color: black }),
   ]
   return [
-    part({ w: 46, h: 17, d: 20, color: LIMESTONE, finish: 'stone' }),
+    part({ w: 46, h: 17, d: 20, color: LIMESTONE, finish: 'limestone' }),
     part({ shape: 'vault', y: 17, w: 20, h: 9, d: 46, turn: Math.PI / 2, color: black }),
     ...spire(28, 0, 13, 38),
     ...spire(-25, -9, 6, 32),
@@ -341,11 +367,11 @@ function cathedral(): Part[] {
 /** Kyrkoruin utan tak: murar med tomma fönster. */
 function ruin(): Part[] {
   const side = (z: number): Part[] => [
-    ...[-12, -4, 4, 12].map((x) => part({ x, z, w: 3, h: 11, d: 1.6, color: LIMESTONE, finish: 'stone' })),
-    part({ y: 11, z, w: 27, h: 1.6, d: 1.6, color: LIMESTONE, finish: 'stone' }),
-    part({ z, w: 27, h: 2.5, d: 1.5, color: LIMESTONE, finish: 'stone' }),
+    ...[-12, -4, 4, 12].map((x) => part({ x, z, w: 3, h: 11, d: 1.6, color: LIMESTONE, finish: 'limestone' })),
+    part({ y: 11, z, w: 27, h: 1.6, d: 1.6, color: LIMESTONE, finish: 'limestone' }),
+    part({ z, w: 27, h: 2.5, d: 1.5, color: LIMESTONE, finish: 'limestone' }),
   ]
-  return [...side(-7), ...side(7), part({ x: 14, w: 1.6, h: 15, d: 15.6, color: LIMESTONE, finish: 'stone' })]
+  return [...side(-7), ...side(7), part({ x: 14, w: 1.6, h: 15, d: 15.6, color: LIMESTONE, finish: 'limestone' })]
 }
 
 /** Banan går norrut i öster, så staden ligger till vänster hela varvet och havet utanför i väster. */
@@ -353,7 +379,12 @@ function visby(site: Site, length: number): void {
   const city = 1
   const country = -1
   for (const run of VISBY_WALL) for (let i = 1; i < run.length; i++) rampart(site, run[i - 1], run[i])
-  for (const [x, z] of VISBY_TOWERS) site.stand(wallTower(15 + site.random() * 6), x, z, site.random() * 0.4, 7)
+  // Kartan har några torn dubbelt, ett par meter isär; bara ett av dem ställs upp.
+  const towers = VISBY_TOWERS.filter(([x, z], i) => VISBY_TOWERS.findIndex(([a, b]) => Math.hypot(a - x, b - z) < 10) === i)
+  for (const [x, z] of towers) {
+    const roofed = x === ROOFED_TOWER[0] && z === ROOFED_TOWER[1]
+    site.stand(wallTower(15 + site.random() * 6, roofed), x, z, site.random() * 0.4, 7)
+  }
   const west = Math.atan2(-VISBY_WEST[1], VISBY_WEST[0])
   site.stand(cathedral(), ...VISBY_CATHEDRAL, west, 36)
   for (const [x, z] of VISBY_RUINS) site.stand(ruin(), x, z, west, 17)
@@ -372,7 +403,7 @@ function visby(site: Site, length: number): void {
     const p = site.here(at)
     if (-p.dz * VISBY_WEST[0] + p.dx * VISBY_WEST[1] <= 0.6) continue
     site.add([part({ w: 44, h: 0.08, d: 120, color: 0x2a6f97 })], at, country, 80)
-    site.add(yacht(10 + site.random() * 8), at, country, 45)
+    site.add(boat(10 + site.random() * 8), at, country, 45)
   }
 }
 

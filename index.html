@@ -73,6 +73,8 @@
         <dd id="race-best"></dd>
         <dt>Mål</dt>
         <dd id="race-target"></dd>
+        <dt hidden>Mot</dt>
+        <dd id="race-rival" hidden></dd>
       </dl>
     </div>
     <div id="sound-hint" hidden>🔇 Klicka eller tryck på en tangent för ljud</div>
@@ -87,6 +89,13 @@
       <div id="result-medal"></div>
       <div id="result-time"></div>
       <div id="result-record"></div>
+      <div id="result-rival"></div>
+      <div id="result-place" role="status"></div>
+      <form id="result-name" hidden>
+        <label for="result-driver">Namn på topplistan</label>
+        <input id="result-driver" maxlength="16" autocomplete="nickname" required />
+        <button type="submit">Lägg in tiden</button>
+      </form>
       <button id="result-replay" type="button">Se repris (V / B)</button>
       <p>R / Y: kör igen · Esc / ☰: meny</p>
     </div>
@@ -115,6 +124,19 @@
       <button id="menu-resume" type="button" hidden>Fortsätt</button>
       <button id="menu-start" type="button">Kör</button>
       <button id="menu-tyres" type="button">Värm däcken och kör</button>
+      <button id="menu-top" type="button" hidden>Topp 10</button>
+      <div id="top-list" hidden>
+        <h2 id="top-title"></h2>
+        <p id="top-status" role="status"></p>
+        <div id="top-rows"></div>
+        <button id="top-own" type="button" hidden>Kör mot mitt eget spöke</button>
+        <form id="top-name">
+          <label for="top-driver">Ditt namn</label>
+          <input id="top-driver" maxlength="16" autocomplete="nickname" />
+          <button type="submit">Spara</button>
+        </form>
+        <button id="top-back" type="button">Tillbaka</button>
+      </div>
       <div class="menu-row">
         <button id="menu-sound" type="button">Ljud: på (M)</button>
         <button id="menu-music" type="button">Musik: på</button>

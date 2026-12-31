@@ -8,6 +8,12 @@ export interface Point {
   z: number
 }
 
+/** Någon annans försök att köra mot. */
+export interface Rival {
+  name: string
+  run: Run
+}
+
 export interface RaceState {
   phase: 'countdown' | 'racing' | 'finished'
   countdown: number // sekunder kvar
@@ -16,7 +22,8 @@ export interface RaceState {
   lap: number // 1 till laps
   laps: number
   passed: number // passerade kontroller på det här varvet
-  delta: number | null // senaste mellantiden mot rekordet, negativt är snabbare
+  delta: number | null // senaste mellantiden mot rivalen eller rekordet, negativt är snabbare
+  rival: Rival | null
   best: Run | null
   record: boolean // det avslutade försöket blev rekord
 }
@@ -31,6 +38,8 @@ export interface Race {
   recording(): Run | null
   /** Byter vilket rekord loppet jämförs med, t.ex. vid byte av körsätt. */
   load(best: Run | null): void
+  /** Väljer någon annans spöke att mäta mellantiderna mot; null för det egna rekordet. */
+  chase(rival: Rival | null): void
   /** Börjar om med en ny nedräkning. */
   restart(countdownSeconds?: number): void
 }
@@ -53,6 +62,7 @@ export function createRace(
   saved: Run | null = null,
   recordable: () => boolean = () => true, // falskt för försök som inte får räknas
 ): Race {
+  let rival: Rival | null = null
   const fresh = (best: Run | null, seconds: number = RACE.countdownSeconds): RaceState => ({
     phase: 'countdown',
     countdown: seconds,
@@ -62,6 +72,7 @@ export function createRace(
     laps,
     passed: 0,
     delta: null,
+    rival,
     best,
     record: false,
   })
@@ -70,7 +81,7 @@ export function createRace(
   let samples: Sample[] = []
 
   function split(time: number): void {
-    const reference = state.best?.splits[splits.length]
+    const reference = (state.rival?.run ?? state.best)?.splits[splits.length]
     splits.push(time)
     state.delta = reference === undefined ? null : time - reference
   }
@@ -148,5 +159,10 @@ export function createRace(
     state.best = best
   }
 
-  return { state: () => state, step, load, restart, recording }
+  const chase = (next: Rival | null): void => {
+    rival = next
+    state.rival = next
+  }
+
+  return { state: () => state, step, load, chase, restart, recording }
 }

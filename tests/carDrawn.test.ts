@@ -50,3 +50,32 @@ test('kurs och lutning framåt behålls, och en bil som slagit runt lämnas i fr
   const flipped = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI)
   assert.ok(levelled(flipped.clone()).angleTo(flipped) < 1e-6)
 })
+
+test('vid start står varje hjul på vägen, på alla bilar', () => {
+  for (const spec of CARS) {
+    const world = new RAPIER.World({ x: 0, y: -GRAVITY, z: 0 })
+    world.timestep = PHYSICS_STEP
+    world.createCollider(RAPIER.ColliderDesc.cuboid(2000, 1, 2000).setTranslation(0, -1.07, 0))
+    const car = createCar(world, { x: 0, y: 0.5, z: 0 })
+    car.reset()
+    for (let i = 0; i < 30; i++) { // som placeAtStart i main.ts
+      car.update({ throttle: 0, brake: 0, steer: 0, handbrake: true }, PHYSICS_STEP)
+      world.step()
+    }
+    const model = spec.build()
+    model.scale.setScalar(CAR_SCALE)
+    const group = new THREE.Group().add(model)
+    const wheels = model.children.filter((child) => child.userData.wheel !== undefined)
+    group.position.copy(car.body.translation())
+    levelled(group.quaternion.copy(car.body.rotation()))
+    const heights = wheelHeights(car, wheels.map((n) => n.userData.wheel as number), group.position, group.quaternion)
+    const lift = bodyLift(heights.map((height) => height - AXLE_HEIGHT))
+    model.position.y = bodyHeight(lift, 0)
+    wheels.forEach((node, i) => (node.position.y = heights[i] - node.userData.drop - lift))
+    group.updateMatrixWorld(true)
+    wheels.forEach((node, i) => {
+      const gap = new THREE.Box3().setFromObject(node, true).min.y - ROAD_Y
+      assert.ok(Math.abs(gap) < 0.03, `${spec.name} hjul ${i}: ${(gap * 100).toFixed(1)} cm från vägen`)
+    })
+  }
+})

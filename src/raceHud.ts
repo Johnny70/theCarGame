@@ -23,6 +23,7 @@ export function createRaceHud(track: TrackDef): RaceHud {
   const lap = element('race-lap')
   const best = element('race-best')
   const target = element('race-target')
+  const rival = element('race-rival')
   const banner = element('banner')
   const result = element('result')
   let message = ''
@@ -44,6 +45,9 @@ export function createRaceHud(track: TrackDef): RaceHud {
       state.record || !state.best
         ? 'Nytt rekord!'
         : `${formatDelta(state.time - state.best.time)} mot rekordet`
+    element('result-rival').textContent = state.rival
+      ? `${formatDelta(state.time - state.rival.run.time)} mot ${state.rival.name}`
+      : ''
   }
 
   return {
@@ -69,6 +73,9 @@ export function createRaceHud(track: TrackDef): RaceHud {
       time.textContent = formatTime(state.time)
       lap.textContent = `${state.lap}/${state.laps}`
       best.textContent = formatTime(state.best?.time ?? null)
+
+      rival.textContent = state.rival ? `${state.rival.name} ${formatTime(state.rival.run.time)}` : ''
+      rival.hidden = rival.previousElementSibling!.toggleAttribute('hidden', !state.rival)
 
       // Nästa medalj att jaga: den sämsta som rekordet ännu inte klarar.
       const goal = medalList(track).reverse().find((m) => !state.best || state.best.time > m.time)

@@ -29,6 +29,8 @@ export interface Menu {
   move(direction: Direction): void
   /** Trycker på den markerade knappen. */
   select(): void
+  /** Sätter markeringen på en viss knapp. */
+  focus(button: HTMLElement): void
 }
 
 export function createMenu(initial: TrackDef, actions: MenuActions): Menu {
@@ -75,7 +77,7 @@ export function createMenu(initial: TrackDef, actions: MenuActions): Menu {
   showTrack()
 
   const buttons = (): HTMLButtonElement[] =>
-    [...menu.querySelectorAll('button')].filter((button) => !button.hidden && !button.hasAttribute('data-mouse'))
+    [...menu.querySelectorAll('button')].filter((button) => button.checkVisibility() && !button.hasAttribute('data-mouse'))
   // Menyn håller själv reda på vald knapp och ritar markeringen. Webbläsarens fokus räcker inte:
   // det syns inte när fönstret saknar fokus och försvinner vid ett klick utanför menyn.
   let last: HTMLButtonElement | null = null
@@ -95,7 +97,8 @@ export function createMenu(initial: TrackDef, actions: MenuActions): Menu {
     const all = buttons()
     const active = document.activeElement as HTMLButtonElement
     if (all.includes(active)) return active
-    return last && all.includes(last) ? last : (start as HTMLButtonElement)
+    if (last && all.includes(last)) return last
+    return all.includes(start as HTMLButtonElement) ? (start as HTMLButtonElement) : all[0]
   }
 
   function showBest(best: number | null): void {
@@ -132,6 +135,7 @@ export function createMenu(initial: TrackDef, actions: MenuActions): Menu {
       })
       choose(all[nextButton(boxes, all.indexOf(from), direction)])
     },
+    focus: (button) => choose(button as HTMLButtonElement),
     select() {
       const button = current()
       choose(button)

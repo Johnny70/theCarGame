@@ -1,6 +1,7 @@
 // Reglagepanel för att prova fram körkänslan. Laddas bara i utvecklingsläget.
 import { GUI } from 'three/addons/libs/lil-gui.module.min.js'
-import { apply, changes, describe, PARAMS, syncGears, TAP_PRESETS, withPreset } from './params.ts'
+import type { DriftStyle } from '../car.ts'
+import { affects, apply, changes, describe, PARAMS, syncGears, TAP_PRESETS, withPreset } from './params.ts'
 import { type Lab, parseLab, type Slot } from './store.ts'
 import './panel.css'
 
@@ -10,14 +11,15 @@ export interface Readout {
   speed: number // m/s
   slide: number // radianer
   charge: number // 0–1
+  style: DriftStyle
 }
 
 export interface TuningPanel {
   toggle(): void
   /** Växlar mellan uppsättning A och B. */
   compare(): void
-  /** Sant när något skiljer från spelets standard. */
-  modified(): boolean
+  /** Sant när något skiljer från spelets standard på ett sätt som märks i körsättet. */
+  modified(style: DriftStyle): boolean
   update(readout: Readout): void
 }
 
@@ -149,13 +151,13 @@ export function createTuningPanel(): TuningPanel {
       switchTo(lab.active === 'A' ? 'B' : 'A')
       refresh()
     },
-    modified: () => Object.keys(changes()).length > 0,
-    update({ speed, slide, charge }) {
+    modified: (style) => affects(changes(), style),
+    update({ speed, slide, charge, style }) {
       const count = Object.keys(changes()).length
       meter.hidden = !visible && count === 0
       if (meter.hidden) return
       const degrees = Math.round((slide * 180) / Math.PI)
-      const note = count ? ` · ${count} ändrade, rekord sparas inte` : ''
+      const note = count ? ` · ${count} ändrade${affects(changes(), style) ? ', rekord sparas inte' : ''}` : ''
       meter.textContent = `Labb ${lab.active} · ${Math.round(Math.abs(speed) * 3.6)} km/h · sladd ${degrees}° · skjuts ${Math.round(charge * 100)} %${note}`
     },
   }

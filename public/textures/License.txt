@@ -5,3 +5,5 @@ asphalt-color.jpg, asphalt-normal.jpg, asphalt-roughness.jpg: Asphalt031 från a
 facade-upper.jpg, facade-ground.jpg: egna fasader bakade av painted_plaster_wall, wood_shutter och rough_pine_door från Poly Haven, https://polyhaven.com (CC0).
 roof-tiles, castle-stone, hangar-metal, concrete (.jpg och -normal.jpg): clay_roof_tiles_02, castle_wall_slates, box_profile_metal_sheet och concrete_wall_005 från Poly Haven (CC0).
 facade-cottage.jpg: egen stugvägg bakad av wood_shutter från Poly Haven (CC0).
+limestone.jpg: ljus kalksten omfärgad från castle-stone.jpg (Poly Haven, CC0).
+boat-hull.jpg, boat-cabin.jpg, boat-deck.jpg: egna, ritade för spelet.

@@ -24,9 +24,8 @@ export interface CarView {
   snap(): void
   /**
    * drift (-1 till 1) ritar bilen sned och krängande utöver vad fysiken gör.
-   * height lyfter bilen ovanför marken, före start.
    */
-  render(alpha: number, drift?: number, burnout?: Burnout, height?: number): void
+  render(alpha: number, drift?: number, burnout?: Burnout): void
   /** Ställer bilen för en repris; `rolled` är meter den rullat sedan förra bildrutan. */
   replay(position: THREE.Vector3, rotation: THREE.Quaternion, rolled: number): void
   /** Världsläget för vänster (1) eller höger (-1) bakhjul. */
@@ -82,7 +81,7 @@ export function createCarView(
   /** alpha anger hur långt vi kommit mellan två fysiksteg, 0–1. */
   let shown = 0
 
-  function render(alpha: number, drift = 0, burnout?: Burnout, height = 0): void {
+  function render(alpha: number, drift = 0, burnout?: Burnout): void {
     shown += (drift - shown) * 0.25
     group.position.lerpVectors(previousPosition, position, alpha)
     group.quaternion.slerpQuaternions(previousRotation, rotation, alpha)
@@ -94,7 +93,6 @@ export function createCarView(
       group.position,
       group.quaternion,
     )
-    group.position.y += height // kameran följer med upp
     const lift = bodyLift(heights.map((height) => height - AXLE_HEIGHT))
     body.position.y = bodyHeight(lift, car.kart.hop())
     body.rotation.set(0, shown * TAP_DRIFT.visualAngle, shown * TAP_DRIFT.lean)

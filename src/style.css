@@ -394,6 +394,72 @@ body {
   opacity: 0.7;
 }
 
+/* Topplistan tar menyns plats. */
+#menu.listing {
+  width: 380px;
+}
+
+#menu.listing > :not(#top-list) {
+  display: none;
+}
+
+#top-list,
+#top-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#top-list[hidden] {
+  display: none;
+}
+
+#top-list h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+#menu #top-rows button {
+  display: grid;
+  grid-template-columns: 2em 1fr auto;
+  column-gap: 8px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+#top-rows span:nth-child(4) {
+  grid-column: 2 / -1;
+  font-size: 12px;
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+#top-name,
+#result-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+#result-name[hidden] {
+  display: none;
+}
+
+#top-name input,
+#result-name input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 2px solid #ffffff55;
+  border-radius: 8px;
+  background: #0b1220;
+  color: #fff;
+  font: 600 16px system-ui, sans-serif;
+  user-select: text;
+}
+
 /* Bakom menyn visas bara bilen. */
 .menu-open #race,
 .menu-open #drift,
@@ -921,4 +987,8 @@ body.turned.turned-left {
 
 body.touch #menu {
   max-height: 96%;
+}
+
+body.touch.short #top-list {
+  grid-column: 1 / -1;
 }

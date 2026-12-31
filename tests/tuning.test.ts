@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
 import { CAR, DRIFT, ENGINE } from '../src/config.ts'
-import { apply, changes, clean, describe, PARAMS, TAP_PRESETS, withPreset } from '../src/tuning/params.ts'
+import { affects, apply, changes, clean, describe, PARAMS, TAP_PRESETS, withPreset } from '../src/tuning/params.ts'
 import { parseLab } from '../src/tuning/store.ts'
 
 afterEach(() => apply({}))
@@ -41,4 +41,13 @@ test('lägena för bromsnudden ryms i reglagen och rör inget annat', () => {
   const next = withPreset({ 'CAR.grip': 4, 'TAP_DRIFT.shake': 0.2 }, 'Tydlig')
   assert.equal(next['CAR.grip'], 4)
   assert.equal(next['TAP_DRIFT.shake'], undefined)
+})
+
+test('ändrade värden stoppar bara rekord i körsätt där de märks', () => {
+  const tap = { 'TAP_DRIFT.angle': 0.12, 'TAP_DRIFT.turnRate': 0.85 }
+  assert.equal(affects(tap, 'arcade'), false)
+  assert.equal(affects(tap, 'classic'), true)
+  assert.equal(affects({ 'ARCADE.turn': 2 }, 'arcade'), true)
+  assert.equal(affects({ 'CAR.topSpeed': 99 }, 'arcade'), true)
+  assert.equal(affects({}, 'arcade'), false)
 })

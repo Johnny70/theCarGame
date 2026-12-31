@@ -3,10 +3,9 @@ import * as THREE from 'three'
 import { type CarInput, type DriftStyle } from './car.ts'
 import { countdownPose, menuPose, WARMUP_POSE } from './cameraPose.ts'
 import { CARS, findCar } from './cars/index.ts'
-import { descentHeight } from './rideHeight.ts'
 import { createCarView } from './carView.ts'
 import { createChaseCamera } from './chaseCamera.ts'
-import { DRIFT, DRIFT_BOOST, ENGINE, EXPLOSION, PEDAL_PRESSED, PHYSICS_STEP, RACE, SPARKS, SKID, SMOKE, TAP_DRIFT, TYRES } from './config.ts'
+import { DRIFT, DRIFT_BOOST, ENGINE, EXPLOSION, LEADERBOARD, PEDAL_PRESSED, PHYSICS_STEP, RACE, SPARKS, SKID, SMOKE, TAP_DRIFT, TYRES } from './config.ts'
 import { createDriftBoost } from './driftBoost.ts'
 import { createDashboard } from './dashboard.ts'
 import { createDriftMeter } from './driftMeter.ts'
@@ -14,6 +13,8 @@ import { createDrivetrain } from './drivetrain.ts'
 import { createExplosion } from './explosion.ts'
 import { createGhostView } from './ghostView.ts'
 import { createInput } from './input.ts'
+import { compactRun, createLeaderboard } from './leaderboard.ts'
+import { type Board, createLeaderboardView } from './leaderboardView.ts'
 import { createTouch, isTouchDevice } from './touch.ts'
 import { createQuality, LEVELS } from './quality.ts'
 import { viewSize } from './viewport.ts'
@@ -151,9 +152,10 @@ const dashboard = createDashboard(document.querySelector<HTMLElement>('#hud')!, 
 let previousSpeed = 0
 
 let snapCamera = true
-let dropHeight = 0 // så högt över marken bilen ritas före start
 let airSeconds = 0 // hur länge hjulen varit i luften
+const SETTLE_STEPS = 30
 function placeAtStart(countdownSeconds?: number): void {
+  topList?.clearResult()
   stage.car.reset()
   stage.loop?.cancel()
   replay.stop()
@@ -165,6 +167,11 @@ function placeAtStart(countdownSeconds?: number): void {
   smoke.clear()
   sparks.clear()
   exploded = false
+  // Menyn kör ingen fysik, så fjädringen får sätta sig här. Annars ritas bilen i luften.
+  for (let i = 0; i < SETTLE_STEPS; i++) {
+    stage.car.update(HELD, PHYSICS_STEP)
+    stage.world.step()
+  }
   view.snap()
   snapCamera = true
   airSeconds = 0
@@ -184,7 +191,7 @@ async function selectTrack(id: string): Promise<void> {
     stage.dispose()
     stage = next
     localStorage.setItem(TRACK_KEY, id)
-    loadRecord()
+    loadRecord() // det nya loppet har ingen rival
     showStage()
     view.setCar(stage.car)
     skidMarks.clear() // gummit hör till den förra banan
@@ -234,13 +241,14 @@ onReplayClick('replay-prev', () => replay.nextCamera(-1))
 onReplayClick('replay-next', () => replay.nextCamera(1))
 onReplayClick('replay-close', closeReplay)
 
+function startRace(): void {
+  placeAtStart(RACE.introCountdownSeconds)
+  showIntro = true
+  started = true
+  menu.close()
+}
 const menu = createMenu(stage.layout.def, {
-  start: () => {
-    placeAtStart(RACE.introCountdownSeconds)
-    showIntro = true
-    started = true
-    menu.close()
-  },
+  start: startRace,
   resume: () => menu.close(),
   toggleSound: sound.toggleMute,
   toggleMusic: music.toggle,
@@ -260,6 +268,7 @@ const menu = createMenu(stage.layout.def, {
     localStorage.setItem(DRIFT_KEY, driftStyle)
     showDriftStyle()
     loadRecord()
+    stage.race.chase(null) // andra körsätt har en annan topplista
     menu.setBest(stage.race.state().best?.time ?? null)
     if (started) tuned = true // ett påbörjat försök med två körsätt räknas inte
   },
@@ -272,7 +281,28 @@ const menu = createMenu(stage.layout.def, {
     menu.close()
   },
 })
+const currentBoard = (): Board => {
+  const { best } = stage.race.state()
+  return {
+    id: stage.layout.def.id + (driftStyle === 'arcade' ? '.arcade' : ''),
+    title: `${stage.layout.def.name} · ${driftStyle === 'arcade' ? DRIFT_STYLES.arcade : 'övriga körsätt'}`,
+    own: best && { ...best, car: best.car ?? carModel.id },
+  }
+}
+const leaderboardUrl: string = import.meta.env.VITE_LEADERBOARD_URL ?? LEADERBOARD.url
+const topList = leaderboardUrl
+  ? createLeaderboardView(createLeaderboard(leaderboardUrl, import.meta.env.VITE_LEADERBOARD_KEY ?? LEADERBOARD.key), {
+      board: currentBoard,
+      rival: () => stage.race.state().rival,
+      race: (rival) => {
+        stage.race.chase(rival)
+        startRace()
+      },
+      focus: (button) => menu.focus(button),
+    })
+  : null
 const openMenu = (): void => {
+  topList?.close()
   const { phase, best } = stage.race.state()
   menu.open(best?.time ?? null, started && phase !== 'finished')
 }
@@ -302,6 +332,7 @@ const readInput = createInput({
   compareLab: () => lab?.compare(),
   toggleMenu: () => {
     if (!menu.isOpen()) openMenu()
+    else if (topList?.isOpen()) topList.close() // Esc och B backar ett steg
     else if (started) menu.close()
   },
 })
@@ -347,6 +378,7 @@ function applyQuality(step: number): void {
   console.info(`Bildkvalitet: steg ${step} av ${LEVELS.length - 1}`)
 }
 
+placeAtStart() // även bilen bakom den första menyn ska stå på marken
 renderer.setAnimationLoop((time) => {
   timer.update(time)
   const dt = Math.min(timer.getDelta(), 0.1)
@@ -423,15 +455,18 @@ renderer.setAnimationLoop((time) => {
 
     const p = car.body.translation()
     const q = car.body.rotation()
-    if (lab?.modified()) tuned = true
+    if (lab?.modified(driftStyle)) tuned = true
     const event = race.step(from, p, [p.x, p.y, p.z, q.x, q.y, q.z, q.w], PHYSICS_STEP)
     if (event === 'count') sound.beep(440, 0.25)
     if (event === 'go') sound.beep(880, 0.6)
     if (event === 'finished' && race.state().record) {
       const best = race.state().best!
       best.car = carModel.id // spöket ska se ut som bilen som satte tiden
-      saveRun(recordId(), best)
+      saveRun(recordId(), { ...best, samples: compactRun(best).samples }) // färre decimaler får plats
     }
+    if (event === 'finished' && tuned) {
+      topList?.refused(lab?.modified(driftStyle) ? 'körvärden är ändrade i labbet (T, Återställ till standard)' : 'körsättet byttes under loppet')
+    } else if (event === 'finished') topList?.finished(currentBoard())
     raceHud.show(event, race.state())
     view.capture()
     accumulator -= PHYSICS_STEP
@@ -440,22 +475,16 @@ renderer.setAnimationLoop((time) => {
   const tap = paused ? 0 : car.tapAmount()
   const warming = tyres.active()
   burnoutSpin += warming ? input.throttle * dt * 60 : 0
-  const before = race.state()
-  // Under däckvärmningen står bilen på marken.
-  const height = before.phase === 'countdown' && !warming ? descentHeight(before.countdown, before.countdownTotal) : 0
-  const landed = dropHeight > 0 && height === 0 && !warming
-  dropHeight = height
   view.render(
     accumulator / PHYSICS_STEP,
     tap,
     warming ? { spin: burnoutSpin, steer: input.steer, shake: input.throttle * 0.04 } : undefined,
-    height,
   )
   showWarmup(tyres)
   // Spöket ritas vid samma tidpunkt som bilen, ett delsteg efter fysiken.
   const state = race.state()
   const ghostTime = Math.max(state.time - PHYSICS_STEP + accumulator, 0)
-  ghostView.render(state.best, state.phase === 'racing' ? ghostTime : null, carModel)
+  ghostView.render(state.rival?.run ?? state.best, state.phase === 'racing' ? ghostTime : null, carModel)
   let pose
   if (paused) pose = menuPose(menuSeconds)
   else if (warming) pose = WARMUP_POSE
@@ -483,7 +512,7 @@ renderer.setAnimationLoop((time) => {
   if (kart.boost() > 0 && !kartBoosting) sound.beep(660, 0.25)
   kartLevel = kart.level()
   kartBoosting = kart.boost() > 0
-  lab?.update({ speed, slide: car.slideAngle(), charge: driftBoost.charge() })
+  lab?.update({ speed, slide: car.slideAngle(), charge: driftBoost.charge(), style: driftStyle })
   heading.set(0, 0, 1).applyQuaternion(view.group.quaternion)
   minimap.update(view.group.position.x, view.group.position.z, heading.x, heading.z)
   tachometer.update(engine, speed, dt)
@@ -528,7 +557,7 @@ renderer.setAnimationLoop((time) => {
     if (car.airborne()) airSeconds += dt
     else {
       // En snabb rökpuff när bilen slår i backen.
-      if (landed || airSeconds > SMOKE.landingAirSeconds) {
+      if (airSeconds > SMOKE.landingAirSeconds) {
         for (let i = 0; i < SMOKE.landingPuffs; i++) {
           for (const side of [1, -1]) {
             view.rearWheel(side, wheelPosition).x += (Math.random() - 0.5) * 2

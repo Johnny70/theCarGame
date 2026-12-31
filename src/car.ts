@@ -1,5 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-compat'
-import { ARCADE, AUTO_DRIFT, CAR, CAR_SCALE, DRIFT, GRAVITY, KART, PEDAL_PRESSED, TAP_DRIFT } from './config.ts'
+import { ARCADE, AUTO_DRIFT, CAR, CAR_SCALE, DRIFT, GRAVITY, KART, PEDAL_PRESSED, RACE, TAP_DRIFT } from './config.ts'
 import type { DriftAssist } from './driftAssist.ts'
 import { createKartDrift, type KartDrift } from './kartDrift.ts'
 import { createTapDrift } from './tapDrift.ts'
@@ -354,7 +354,7 @@ export function createCar(
     kart.reset()
     autoSide = autoSize = arcadeSteer = 0
     tapAmount = tapKick = tapSeconds = exitLeft = 0
-    body.setTranslation(start, true)
+    body.setTranslation({ x: start.x, y: RACE.startHeight, z: start.z }, true)
     body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true)
     body.setLinvel({ x: 0, y: 0, z: 0 }, true)
     body.setAngvel({ x: 0, y: 0, z: 0 }, true)

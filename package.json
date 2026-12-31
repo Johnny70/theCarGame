@@ -10,6 +10,7 @@
     "test": "node --test tests/*.test.ts"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@types/node": "^22.20.8",
     "@types/three": "^0.188.0",
     "@vitejs/devtools": "^0.9.2",

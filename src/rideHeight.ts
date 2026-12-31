@@ -2,7 +2,7 @@
 // medan de står kvar mot vägen.
 import { Quaternion, Vector3 } from 'three'
 import { type Car, WHEEL_RADIUS } from './car.ts'
-import { CAR_SCALE, KART, RACE, RIDE } from './config.ts'
+import { CAR_SCALE, KART, RIDE } from './config.ts'
 
 /** `rises` är hur långt varje hjul gått upp från viloläget, i modellens mått. */
 export function bodyLift(rises: readonly number[]): number {
@@ -48,13 +48,4 @@ export function wheelHeights(car: Pick<Car, 'vehicle'>, wheels: readonly number[
 /** Karossens höjd i meter: fjädringens lyft och hoppet in i en kartsladd läggs ihop. */
 export function bodyHeight(lift: number, hop: number): number {
   return lift * CAR_SCALE + hop * KART.hopHeight
-}
-
-/**
- * Bilen hänger i luften och sänks under nedräkningen, så att den står på marken en stund före
- * "kör". `left` och `total` är nedräkningens sekunder, svaret är meter över marken.
- */
-export function descentHeight(left: number, total: number): number {
-  const part = Math.min(Math.max((total - left) / (total - RACE.dropDoneBefore), 0), 1)
-  return RACE.dropHeight * (1 - part * part) // tar fart mot slutet, så att den slår i backen
 }

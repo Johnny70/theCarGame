@@ -1732,5 +1732,209 @@
     ],
     "outcome": "npm test (162) och bygget går igenom. Testföraren kör varvet på 52,9 s utan smällar. Sedd i headless Chrome från vägen och ovanifrån.",
     "note": "3,6 km, mur, torn, domkyrka och ruiner efter OpenStreetMap. Muren saknas en bit i kartdatan vid hamnen. Medaljer 55/60/68. Inte provkörd av användaren. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-30T21:48:46.911Z",
+    "task": "Publicering av Visby och automatisk bildkvalitet",
+    "files": [
+      "docs/devlog.json"
+    ],
+    "outcome": "Incheckat (705e971), pushat och publicerat; körningen Publicera spelet lyckades.",
+    "note": "Inte provkört av användaren på den publika sidan."
+  },
+  {
+    "ts": "2026-12-31T09:43:22.000Z",
+    "task": "Gemensam topp 10 per bana med val av spöke att köra mot (Supabase)",
+    "files": [
+      "supabase/leaderboard.sql",
+      "src/leaderboard.ts",
+      "src/leaderboardView.ts",
+      "src/main.ts",
+      "src/race.ts",
+      "src/raceHud.ts",
+      "src/menu.ts",
+      "src/input.ts",
+      "src/config.ts",
+      "src/style.css",
+      "index.html",
+      "tests/fakeSupabase.ts",
+      "tests/leaderboard.test.ts",
+      "tests/race.test.ts",
+      "tests/menu.browser.test.ts",
+      "package.json",
+      "package-lock.json",
+      "docs/devlog.json"
+    ],
+    "outcome": "npm test (171) gick igenom fyra gånger i rad efter en första körning med ett oidentifierat fel. Bygget går igenom. SQL-filen körd i PGlite, flödet provkört i headless Chrome mot en låtsasserver.",
+    "note": "Inte provad mot ett riktigt Supabase-projekt; adress och nyckel i config.ts är tomma, så listan är dold. Namnfältet inte provat på telefon. Inte incheckad."
+  },
+  {
+    "ts": "2026-12-31T10:23:24.000Z",
+    "task": "Fuskskydd för topplistan: inskickade lopp körs om och tiden räknas ut av kontrollen",
+    "files": [
+      "src/simulation.ts",
+      "src/inputLog.ts",
+      "src/verify.ts",
+      "src/physicsCheck.ts",
+      "src/main.ts",
+      "src/stage.ts",
+      "src/scenery.ts",
+      "src/ghost.ts",
+      "src/leaderboard.ts",
+      "src/leaderboardView.ts",
+      "supabase/leaderboard.sql",
+      "tools/verify.ts",
+      "tools/checkPending.ts",
+      ".github/workflows/verify.yml",
+      "tests/verify.test.ts",
+      "tests/leaderboard.test.ts",
+      "tests/drive.ts",
+      "tests/fakeSupabase.ts",
+      "tests/menu.browser.test.ts",
+      "tests/tsconfig.json",
+      "docs/devlog.json"
+    ],
+    "outcome": "Fysiken gav identiska resultat i Node, Chrome och Firefox (20/20). npm test (177) gick igenom två gånger och bygget går igenom. Ett lopp kört i spelet i headless Chrome godkändes av kontrollen med samma tid.",
+    "note": "Safari/iPhone ej provat (?fysikprov). Ej provat mot riktigt Supabase eller i GitHub Actions. Bottar och slowmotion går inte att upptäcka. Ej incheckat."
+  },
+  {
+    "ts": "2026-12-31T14:59:14+01:00",
+    "task": "Topplistan: nya tider syns direkt, kontrolleras efteråt och tas bort om de inte stämmer",
+    "files": [
+      "supabase/leaderboard.sql",
+      "src/leaderboard.ts",
+      "src/leaderboardView.ts",
+      "src/style.css",
+      "tools/checkPending.ts",
+      "tests/fakeSupabase.ts",
+      "tests/leaderboard.test.ts",
+      "tests/menu.browser.test.ts"
+    ],
+    "outcome": "tsc rent, npm test 179/179 två gånger, npm run build ok",
+    "note": "Ersätter att tider syntes först efter kontroll. SQL-filen är ändrad. Ej provat mot riktigt Supabase, GitHub Actions eller Safari/iPhone. Ej incheckat."
+  },
+  {
+    "ts": "2026-12-31T15:23:23+01:00",
+    "task": "Koppla topplistan till Supabase och GitHub",
+    "files": [
+      "src/config.ts",
+      "tests/menu.browser.test.ts"
+    ],
+    "outcome": "SQL körd i Supabase, publik nyckel ifylld, hemligheter satta i GitHub, tsc/npm test/build kontrollerade",
+    "note": "Publik nyckel får läsa listan men nekas pending_times (401). tools/verify.ts körd lokalt mot riktiga databasen. GitHub Actions ej provad (ej publicerad)."
+  },
+  {
+    "ts": "2026-12-31T15:35:18+01:00",
+    "task": "Visby: kalkstensmur, ett enda torn med tegeltak, texturer på båtarna",
+    "files": [
+      "src/landmarks.ts",
+      "src/landmarkView.ts",
+      "src/preload.ts",
+      "public/textures/limestone.jpg",
+      "public/textures/boat-hull.jpg",
+      "public/textures/boat-cabin.jpg",
+      "public/textures/boat-deck.jpg",
+      "public/textures/License.txt",
+      "tests/landmarks.test.ts"
+    ],
+    "outcome": "tsc rent, npm test 181/181, build ok, kontrollerat i skärmbilder",
+    "note": "Rättade även svävande stenblock och dubbla torn. Vilket torn som har tak är en gissning (23.4, 76.3 i ROOFED_TOWER). Inga kolliderare ändrade, PHYSICS_VERSION oförändrad. Ej incheckat."
+  },
+  {
+    "ts": "2026-12-31T15:43:42+01:00",
+    "task": "Fel: körda varv kom inte upp på topplistan",
+    "files": [
+      "src/main.ts",
+      "src/leaderboardView.ts",
+      "src/leaderboard.ts",
+      "tests/leaderboard.test.ts",
+      "tests/menu.browser.test.ts"
+    ],
+    "outcome": "Se testkörningen; databasen var tom före rättningen",
+    "note": "Trolig orsak (ej bekräftad hos användaren): äldre snabbare rekord utan knapptryckningar stoppade inskickningen utan besked. Nu skickas det körda loppet."
+  },
+  {
+    "ts": "2026-12-31T15:54:10+01:00",
+    "task": "Ta bort fuskkontrollen: enkel topplista med tid och spöke direkt till Supabase",
+    "files": [
+      "supabase/leaderboard.sql",
+      "src/leaderboard.ts",
+      "src/leaderboardView.ts",
+      "src/main.ts",
+      "src/style.css",
+      "tests/fakeSupabase.ts",
+      "tests/leaderboard.test.ts",
+      "tests/menu.browser.test.ts",
+      "borttagna: tools/, .github/workflows/verify.yml, src/{inputLog,simulation,verify,physicsCheck}.ts"
+    ],
+    "outcome": "tsc rent, npm test 174/174, build ok, inskick/lista/spöke provat mot riktiga Supabase",
+    "note": "Användarens beslut: inte ett kommersiellt spel. Databasen ombyggd (var tom), testraden borttagen, GitHub-hemligheterna borttagna. Ej incheckat. Misstag: tools/ togs bort med rm -r, inklusive tools/engine-audio; återställd ur git. Eventuell ignorerad byggcache (.work/) går inte att återställa, byggs om med build.sh."
+  },
+  {
+    "ts": "2026-12-31T16:10:25+01:00",
+    "task": "Grundorsak till tom topplista: ändrade labbvärden stoppade alla rekord",
+    "files": [
+      "src/tuning/params.ts",
+      "src/tuning/panel.ts",
+      "src/main.ts",
+      "tests/tuning.test.ts"
+    ],
+    "outcome": "npm test 175/175, tsc och build ok; väntar på användarens lopp",
+    "note": "Bekräftat i användarens spel: två TAP_DRIFT-värden satte tuned=true även i Arkad. Nu stoppar värden bara körsätt där de används. TILLFÄLLIG felsökning i vite.config.ts och sist i src/main.ts ska tas bort."
+  },
+  {
+    "ts": "2026-12-31T16:22:00+01:00",
+    "task": "Felsökningsgenomgång av topplistan",
+    "files": [
+      "src/leaderboard.ts",
+      "src/leaderboardView.ts",
+      "tests/leaderboard.test.ts"
+    ],
+    "outcome": "Byggt spel provat mot riktiga Supabase: kör, skicka, lista, spöke. Testraden borttagen.",
+    "note": "Rättat: misslyckat inskick vid öppning av listan syntes inte; namn kunde kapas mitt i en emoji."
+  },
+  {
+    "ts": "2026-12-31T16:26:59+01:00",
+    "task": "Ta bort fallet före start; bilen står alltid på marken",
+    "files": [
+      "src/main.ts",
+      "src/carView.ts",
+      "src/rideHeight.ts",
+      "src/config.ts",
+      "tests/drop.test.ts (borttagen)"
+    ],
+    "outcome": "tsc och build ok; 175/175 med en test i taget. Parallellt överskrider menytestet 90 s på den hårt belastade datorn (84 s ensamt).",
+    "note": "Kameravarvet runt bilen är kvar. Testet för fallet togs bort tillsammans med funktionen."
+  },
+  {
+    "ts": "2026-12-31T16:47:57+01:00",
+    "task": "Topplistan bekräftad hos användaren; tillfällig felsökning borttagen",
+    "files": [
+      "vite.config.ts",
+      "src/main.ts"
+    ],
+    "outcome": "Användarens Visbylopp (48,867 s) finns i Supabase och visades i listan; felsökningen borta",
+    "note": "Ej incheckat eller publicerat."
+  },
+  {
+    "ts": "2026-12-31T17:00:00+01:00",
+    "task": "Bilen föll fortfarande en halv meter vid start",
+    "files": [
+      "src/car.ts",
+      "src/config.ts",
+      "tests/start.test.ts"
+    ],
+    "outcome": "tsc och build ok; 176/176 i sista körningen (en test i taget). Körningen före hade ett fel i menytestet, som går nära sin tidsgräns.",
+    "note": "Fysiken ställde bilen på y 0,5 (viloläge 0,015). reset() ställer den nu i viloläget."
+  },
+  {
+    "ts": "2026-12-31T17:12:15+01:00",
+    "task": "Bilen hängde i luften i menyn före första loppet",
+    "files": [
+      "src/main.ts",
+      "tests/carDrawn.test.ts"
+    ],
+    "outcome": "Skärmbilder och mätning: alla hjul på alla bilar inom 0,1 cm från vägen; se testkörningen för sviten",
+    "note": "Orsak: vid sidladdning anropades aldrig placeAtStart och menyn kör ingen fysik. Tidigare rättningar gällde bara loppets start och var inte kontrollerade på skärmen."
   }
 ]

@@ -131,3 +131,16 @@ test('ett försök med labbvärden blir aldrig rekord', () => {
   finish()
   assert.ok(race.state().best)
 })
+
+test('mellantiderna mäts mot rivalen, men rekordet är det egna', () => {
+  const race = started()
+  const splits = Array<number>(100).fill(1000)
+  race.chase({ name: 'Anna', run: { time: 1000, splits, samples: [] } })
+  assert.equal(pass(race, CHECKPOINTS[0]), 'split')
+  assert.equal(race.state().delta, 1 - 1000)
+  race.restart()
+  assert.equal(race.state().rival?.name, 'Anna')
+  assert.equal(race.state().best, null)
+  race.chase(null)
+  assert.equal(race.state().rival, null)
+})
