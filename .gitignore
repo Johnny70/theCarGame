@@ -28,3 +28,6 @@ kenney/
 
 # Lokala instruktioner till Claude Code, inte en del av det publika projektet
 CLAUDE.md
+
+# Supabase-verktygets cache
+supabase/.temp/
